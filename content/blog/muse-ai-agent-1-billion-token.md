@@ -8,13 +8,13 @@ tags: Muse AI, Muse AI Agent, 1 Billion Token, AI Tools, Free AI, AI Agent Bangl
 cover: assets/blog/muse-ai-agent-1-billion-token/cover.webp
 ---
 
-## ব্যক্তিগত Ai Agent প্রয়োজন?
+### ব্যক্তিগত Ai Agent প্রয়োজন?
 
 **বাংলাদেশে বসেই ফ্রিতে 1 Billion Token সহ নিয়ে নিন Muse Ai Agent.**
 
 নিচের ধাপগুলো অনুসরণ করে সহজেই আপনার Muse AI Account তৈরি ও Verification সম্পন্ন করতে পারবেন।
 
-### **🔹 Step 1: নতুন Gmail Account তৈরি**
+### 🔹 Step 1: নতুন Gmail Account তৈরি
 
 ১. প্রথমে একটি নতুন Gmail Account তৈরি করুন। ২. Gmail-টি আগে কখনো Facebook, Instagram, Threads অথবা WhatsApp-এ ব্যবহার করা যাবে না। ৩. Gmail তৈরি হয়ে গেলে Chrome Browser-এ একটি আলাদা Chrome Profile তৈরি করুন। ৪. নতুন Gmail দিয়ে সেই Chrome Profile-এ Sign in করুন।
 
@@ -24,7 +24,7 @@ cover: assets/blog/muse-ai-agent-1-billion-token/cover.webp
 
 ১. Chrome Browser-এ Urban VPN Proxy Extension ইনস্টল করুন। ২. Extension ইনস্টল করার পর VPN চালু করুন। ৩. VPN Server হিসেবে USA নির্বাচন করুন। ৪. USA Server-এ Connect হয়েছে কি না নিশ্চিত করুন।
 
-Urban VPN Extension:  
+**Urban VPN Extension:**  
 [https://chromewebstore.google.com/detail/urban-vpn-proxy/eppiocemhmnlbhjplcgkofciiegomcon](https://chromewebstore.google.com/detail/urban-vpn-proxy/eppiocemhmnlbhjplcgkofciiegomcon)
 
 ### 🔹 Step 3: Muse AI-তে Sign Up করুন
@@ -47,7 +47,7 @@ Urban VPN Extension:
 
 ১. Muse AI Account-এর নিচের বাম পাশে থাকা Profile Icon-এ ক্লিক করুন। ২. Settings অপশনে প্রবেশ করুন। ৩. Redeem Code অপশন খুঁজে বের করুন। ৪. নিচের Redeem Code-টি Submit করুন।
 
-### 🎁 Redeem Code: **VTOJJY**
+### 🎁 Redeem Code: VTOJJY
 
 Code Redeem সম্পন্ন হলে আপনার Account-এ 1 Billion Token যুক্ত হবে বলে নির্দেশনায় উল্লেখ করা হয়েছে।
 
