@@ -2,9 +2,12 @@
 title: How to get a free Gemini API key for SHUNCHi (step by step)
 description: SHUNCHi uses your own free Google Gemini API key for speech recognition. Here is how to create the key in a minute and paste it into Settings.
 date: 2026-11-23
+updated: 2026-11-30
 lang: en
 tags: Gemini API key, setup, SHUNCHi
+cover: assets/blog/free-gemini-api-key-for-shunchi/cover.webp
 ---
+
 SHUNCHi turns your speech into text using Google's Gemini. To keep the app free for everyone, it uses **your own free API key** instead of a paid subscription. Creating the key takes about a minute.
 
 ## What is an API key?
