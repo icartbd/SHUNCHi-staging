@@ -2,9 +2,12 @@
 title: SHUNCHi-র জন্য ফ্রি Gemini API কী কীভাবে নেবেন (ধাপে ধাপে)
 description: SHUNCHi আপনার নিজের ফ্রি Google Gemini API কী দিয়ে কথা থেকে লেখা বানায়। এক মিনিটে কী তৈরি করে Settings-এ বসানোর পুরো নিয়ম।
 date: 2026-11-22
+updated: 2026-11-30
 lang: bn
 tags: Gemini API কী, সেটআপ, SHUNCHi
+cover: assets/blog/free-gemini-api-key-bangla/cover.webp
 ---
+
 SHUNCHi আপনার কথা লেখায় রূপান্তর করতে গুগলের Gemini ব্যবহার করে। অ্যাপটি সবার জন্য ফ্রি রাখতে এটি কোনো পেইড সাবস্ক্রিপশনের বদলে **আপনার নিজের ফ্রি API কী** ব্যবহার করে। কী বানাতে প্রায় এক মিনিট লাগে।
 
 ## API কী কী?
