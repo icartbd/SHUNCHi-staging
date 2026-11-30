@@ -2,9 +2,12 @@
 title: How to type Bangla on Windows with your voice (free)
 description: A step-by-step guide to voice typing in Bangla and English on Windows 10 and 11 with SHUNCHi. Free, works in any app, no typing needed.
 date: 2026-11-25
+updated: 2026-11-30
 lang: en
 tags: Bangla voice typing, Windows, SHUNCHi
+cover: assets/blog/how-to-type-bangla-on-windows-with-voice/cover.webp
 ---
+
 Typing Bangla on a keyboard is slow for many people. Voice typing lets you say a sentence and see it appear as text. This guide shows how to do it on Windows 10 or 11 with **SHUNCHi**, a free app that types Bangla and English wherever your cursor is.
 
 ## What you need
