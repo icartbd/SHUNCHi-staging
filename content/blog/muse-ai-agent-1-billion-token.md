@@ -28,18 +28,14 @@ cover: assets/blog/muse-ai-agent-1-billion-token/cover.webp
 
 ### 🔹 Step 2: VPN Connect করুন
 
-১. Chrome Browser-এ Urban VPN Proxy Extension ইনস্টল করুন। 
-২. Extension ইনস্টল করার পর VPN চালু করুন। 
-৩. VPN Server হিসেবে USA নির্বাচন করুন। 
-৪. USA Server-এ Connect হয়েছে কি না নিশ্চিত করুন।
+১. Chrome Browser-এ Urban VPN Proxy Extension ইনস্টল করুন। ২. Extension ইনস্টল করার পর VPN চালু করুন। ৩. VPN Server হিসেবে USA নির্বাচন করুন। ৪. USA Server-এ Connect হয়েছে কি না নিশ্চিত করুন।
 
 **Urban VPN Extension:**  
 [https://chromewebstore.google.com/detail/urban-vpn-proxy/eppiocemhmnlbhjplcgkofciiegomcon](https://chromewebstore.google.com/detail/urban-vpn-proxy/eppiocemhmnlbhjplcgkofciiegomcon)
 
 ### 🔹 Step 3: Muse AI-তে Sign Up করুন
 
-১. USA VPN চালু রেখে Muse AI Website-এ প্রবেশ করুন। 
-২. Log in এ Click করে Email অপশনে Email বসিয়ে Continue বাটনে ক্লিক করুন।  
+১. USA VPN চালু রেখে Muse AI Website-এ প্রবেশ করুন। ২. Log in এ Click করে Email অপশনে Email বসিয়ে Continue বাটনে ক্লিক করুন।  
 ৩. আপনার Gmail-এ একটি Verification Code পাঠানো হবে।  
 ৪. Gmail থেকে Code সংগ্রহ করে Muse AI-তে Submit করুন।  
 ৫. Verification সম্পন্ন হলে আপনার Account তৈরি হবে এবং আপনাকে Age Confirmation পেজে নিয়ে যাবে।
@@ -54,18 +50,11 @@ cover: assets/blog/muse-ai-agent-1-billion-token/cover.webp
 
 ### 🔹 Step 4: Verification Complete করুন
 
-১. Phone Number Verification সম্পন্ন হওয়ার পর আবার USA VPN Connect করুন। 
-২. আগের Verification পেজে ফিরে যান এবং Reload করুন। 
-৩. সেখানে Verified Successfully দেখাচ্ছে কি না নিশ্চিত করুন। 
-৪. এরপর Continue Button-এ ক্লিক করুন। 
-৫. সবশেষে Done Button-এ ক্লিক করুন।
+১. Phone Number Verification সম্পন্ন হওয়ার পর আবার USA VPN Connect করুন। ২. আগের Verification পেজে ফিরে যান এবং Reload করুন। ৩. সেখানে Verified Successfully দেখাচ্ছে কি না নিশ্চিত করুন। ৪. এরপর Continue Button-এ ক্লিক করুন। ৫. সবশেষে Done Button-এ ক্লিক করুন।
 
 ### 🔹 Step 5: 1 Billion Token Redeem করুন
 
-১. Muse AI Account-এর নিচের বাম পাশে থাকা Profile Icon-এ ক্লিক করুন। 
-২. Settings অপশনে প্রবেশ করুন। 
-৩. Redeem Code অপশন খুঁজে বের করুন। 
-৪. নিচের Redeem Code-টি Submit করুন।
+১. Muse AI Account-এর নিচের বাম পাশে থাকা Profile Icon-এ ক্লিক করুন। ২. Settings অপশনে প্রবেশ করুন। ৩. Redeem Code অপশন খুঁজে বের করুন। ৪. নিচের Redeem Code-টি Submit করুন।
 
 ### 🎁 Redeem Code: VTOJJY
 
@@ -73,10 +62,6 @@ Code Redeem সম্পন্ন হলে আপনার Account-এ 1 Billio
 
 ### 📌 গুরুত্বপূর্ণ নির্দেশনা
 
-• Muse AI ব্যবহার করার সময় USA VPN Connect রাখুন। 
-• Account তৈরি করার জন্য আলাদা Gmail ও Chrome Profile ব্যবহার করুন। 
-• Phone Number Add করার সময় VPN বন্ধ রাখুন। 
-• Verification সম্পন্ন হওয়ার পর আবার USA VPN Connect করুন। 
-• Redeem Code সঠিকভাবে Submit করুন।
+• Muse AI ব্যবহার করার সময় USA VPN Connect রাখুন। • Account তৈরি করার জন্য আলাদা Gmail ও Chrome Profile ব্যবহার করুন। • Phone Number Add করার সময় VPN বন্ধ রাখুন। • Verification সম্পন্ন হওয়ার পর আবার USA VPN Connect করুন। • Redeem Code সঠিকভাবে Submit করুন।
 
 ধন্যবাদ ❤️
