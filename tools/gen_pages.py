@@ -1,7 +1,7 @@
 """Generates every static page of the SHUNCHi website (home, apps, tools, blog, software pages, sitemap, feed).
 Run from the repo root:  python3 -I tools/gen_pages.py site
 Reads: site/assets/catalog.js (tools), site/data/apps.json (software), content/blog/*.md (blog posts)."""
-import sys, os, re, json, html, subprocess, datetime
+import sys, os, re, json, html, subprocess, datetime, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SITE = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "site")
@@ -631,6 +631,26 @@ tmpl = head("../", "Tool name | SHUNCHi", "One sentence about the tool.", "apps/
 </html>
 '''
 write("apps/_template.html", tmpl)
+
+# ====================================================================== INDIVIDUAL TOOL PAGES
+# Every ready tool has its OWN page (apps/<id>.html), its own stylesheet and its own script (assets/tools/<id>.css / .js).
+# The page body lives in tools/tool_pages/<id>.html (a few "key: value" lines, a "---" line, then the HTML).
+# This generator wraps it in the shared head, header and footer, so the menu and footer stay identical on every page.
+for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
+    _id = os.path.splitext(os.path.basename(_f))[0]
+    _meta, _, _body = open(_f, encoding="utf-8").read().partition("\n---\n")
+    _m = dict(l.split(": ", 1) for l in _meta.strip().splitlines() if ": " in l)
+    _extra = f'<link rel="stylesheet" href="../assets/tools/{_m["css"]}?v=1">' if _m.get("css") else ""
+    _tool = next((t for t in TOOLS if t["id"] == _id), None)
+    _live = bool(_tool and _tool["s"] == "live")
+    _ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": (_tool or {}).get("t", _id), "url": f"{DOMAIN}/apps/{_id}.html",
+            "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "description": _m.get("desc", ""),
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BDT"}}, crumbs_ld([("Home", ""), ("More Apps", "apps/"), ((_tool or {}).get("t", _id), f"apps/{_id}.html")])]
+    _page = (head("../", _m["title"], _m["desc"], f"apps/{_id}.html", extra=_extra, ld=_ld,
+                  robots="index,follow,max-image-preview:large" if _live else "noindex,follow") + header("../", "apps") + _body + footer("../") +
+             '<script src="../assets/site.js?v=31"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v=1" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
+    write(f"apps/{_id}.html", _page)
+    if _live: reg(f"apps/{_id}.html", "0.8", "monthly")
 
 # ====================================================================== DOWNLOAD
 reg("download/", "0.9", "weekly")
