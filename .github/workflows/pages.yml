@@ -24,7 +24,7 @@ jobs:
           python3 -I - <<'EOF'
           import json, os
           t = os.environ.get("IDEAS_TOKEN", "").strip()
-          cfg = {"repo": "theruhulaamin/shunchi-ideas", "token": t} if t else {}
+          cfg = {"repo": "icartbd/shunchi-ideas", "token": t} if t else {}
           open("site/data/ideas-config.json", "w").write(json.dumps(cfg))
           print("ideas config:", "enabled" if t else "NOT set (IDEAS_TOKEN secret missing)")
           EOF

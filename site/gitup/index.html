@@ -300,7 +300,7 @@ code.k{background:var(--accent-soft);padding:2px 7px;border-radius:6px;overflow-
     <div class="logo"><img src="../assets/shunchi-logo.png" alt="SHUNCHi"><div><h1 data-bn="অ্যাডমিন প্যানেল">Admin panel</h1></div></div>
     <p class="muted" data-bn="এই প্যানেল আপনার পরিবর্তন সরাসরি GitHub রিপোজিটরিতে সেভ করে। এরপর GitHub প্রায় ২ মিনিটে ওয়েবসাইট নিজে আপডেট করে। অন্য কোনো সার্ভারে কিছু জমা থাকে না।">This panel saves your changes straight into your GitHub repository. GitHub then rebuilds the website by itself in about 2 minutes. Nothing is stored on any other server.</p>
     <div class="grid g2" style="margin-top:16px">
-      <label><span data-bn="রিপোজিটরি">Repository</span> <small>owner/name</small><input id="repo" value="theruhulaamin/shunchi_repo_github" autocomplete="off" spellcheck="false"></label>
+      <label><span data-bn="রিপোজিটরি">Repository</span> <small>owner/name</small><input id="repo" value="icartbd/shunchi_repo_github" autocomplete="off" spellcheck="false"></label>
       <label><span data-bn="ব্রাঞ্চ">Branch</span><input id="branch" value="main" autocomplete="off" spellcheck="false"></label>
     </div>
     <label style="margin-top:14px"><span data-bn="অ্যাক্সেস টোকেন">Access token</span> <small data-bn="শুধু এই একটি রিপোজিটরির জন্য GitHub fine-grained টোকেন (Help দেখুন)">GitHub fine-grained token for this one repository (see Help)</small>
@@ -1021,7 +1021,7 @@ code.k{background:var(--accent-soft);padding:2px 7px;border-radius:6px;overflow-
     $("#idea-type").innerHTML = '<option value="">' + T("All types", "সব ধরন") + '</option>' + Object.keys(types).map(function (t) { return '<option>' + esc(t) + '</option>'; }).join("");
     renderIdeas(); updateIdeaBadge();
   }
-  var IDEAS_REPO = "theruhulaamin/shunchi-ideas";
+  var IDEAS_REPO = "icartbd/shunchi-ideas";
   function ghIdeas(path, opt) {
     opt = opt || {};
     return fetch("https://api.github.com/repos/" + IDEAS_REPO + path, {

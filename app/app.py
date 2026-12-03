@@ -57,7 +57,7 @@ READY_TEXT_KEY = READY_TEXT
 UPDATE_CHECK_HOURS = 1
 IDEA_FALLBACK_URL = APPS_PAGE_URL + "#suggest"
 APP_OWNER = {}      # set by ShunchiApp so the window can ask it to shut down cleanly
-INSTALLER_PREFIX = "/theruhulaamin/shunchi_repo_github/releases/download/"
+INSTALLER_PREFIXES = ("/theruhulaamin/shunchi_repo_github/releases/download/", "/icartbd/shunchi_repo_github/releases/download/")  # old owner kept: GitHub redirects it after the transfer
 TARGET_RATE = 16000
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE_NAME = "SHUNCHi"
@@ -506,7 +506,7 @@ def is_trusted_installer_url(url):
     except ValueError:
         return False
     return (parts.scheme == "https" and (parts.hostname or "").lower() == "github.com"
-            and parts.path.lower().startswith(INSTALLER_PREFIX) and parts.path.lower().endswith(".exe"))
+            and parts.path.lower().startswith(INSTALLER_PREFIXES) and parts.path.lower().endswith(".exe"))
 
 
 def is_trusted_url(url):

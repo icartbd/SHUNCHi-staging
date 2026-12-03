@@ -6,7 +6,7 @@ SHUNCHi releases must contain two .exe assets:
   SHUNCHi_Setup.exe            small web installer, same name every release"""
 import json, os, re, datetime, pathlib, hashlib, urllib.request
 tag = os.environ["TAG"]; body = os.environ.get("BODY", ""); assets = os.environ.get("ASSETS", "").split()
-repo = os.environ.get("GITHUB_REPOSITORY", "theruhulaamin/SHUNCHi_Repo_GitHub")
+repo = os.environ.get("GITHUB_REPOSITORY", "icartbd/SHUNCHi_Repo_GitHub")
 m = re.match(r"^(?:(?P<slug>[a-z0-9-]+)-)?v(?P<ver>\d+(?:\.\d+){1,3})$", tag)
 if not m: raise SystemExit(f"Tag '{tag}' must look like v4.5.0 or my-app-v1.2.0")
 slug, ver = m.group("slug"), m.group("ver")
@@ -45,6 +45,11 @@ if full and not slug:
     if wa.get("size"): data["web_installer_size"] = wa["size"]
 if not slug and not (full and web):
     raise SystemExit("A SHUNCHi release needs BOTH SHUNCHi_Setup_<version>.exe and SHUNCHi_Setup.exe attached.")
+# Already-installed apps (<= 5.0.3) only trust github.com/theruhulaamin/... links. GitHub redirects that path to the new owner,
+# so update.json keeps the legacy owner name. Do not remove until old versions are gone.
+LEGACY = "theruhulaamin"
+for k in ("installer_url", "web_installer_url"):
+    if data.get(k): data[k] = re.sub(r"(github\.com/)[^/]+(/)", r"\g<1>" + LEGACY + r"\g<2>", data[k], count=1)
 if slug:
     (site / "updates").mkdir(exist_ok=True)
     (site / "updates" / f"{slug}.json").write_text(json.dumps(data, indent=2, ensure_ascii=False))
