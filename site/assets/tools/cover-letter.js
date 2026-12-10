@@ -290,7 +290,7 @@
     var rows = SECTIONS.map(function (sd) {
       var ok = secDone(sd.id);
       return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        esc(rowTitle(sd.id)) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
+        (ok ? esc(rowTitle(sd.id)) : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
     }).join("");
     return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
       '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
@@ -300,6 +300,8 @@
       '<div class="cvb-ov-stat"><b>' + paras + "</b><span>" + bi("Paragraphs", "অনুচ্ছেদ") + "</span></div></div>" +
       '<div class="cvb-status" role="status"></div>' +
       '<div class="cvb-ov-list">' + rows + "</div>" +
+      '<span class="cvb-lab">' + bi("Start from a preset", "প্রিসেট থেকে শুরু করুন") + '</span>' +
+      '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0"><button type="button" data-act="preset" data-v="experienced">' + L("Experienced", "অভিজ্ঞ") + '</button><button type="button" data-act="preset" data-v="graduate">' + L("Fresh graduate", "নতুন গ্র্যাজুয়েট") + '</button><button type="button" data-act="preset" data-v="careerChange">' + L("Career change", "ক্যারিয়ার পরিবর্তন") + '</button><button type="button" data-act="preset" data-v="internal">' + L("Internal application", "অভ্যন্তরীণ আবেদন") + '</button><button type="button" data-act="preset" data-v="referral">' + L("Referral", "সুপারিশে") + "</button></div>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
@@ -720,6 +722,7 @@
     else if (act === "loadprofile") fromProfile();
     else if (act === "loadfile") { var f = $("#cvb-file"); if (f) f.click(); }
     else if (act === "sample") { applyPreset("experienced"); closeDrawer(); changed(true); }
+    else if (act === "preset") { applyPreset(v); closeDrawer(); changed(true); }
     else if (act === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); closeDrawer(); changed(true); } }
   });
   function changed(rebuild) { save(); scheduleAutosave(); if (rebuild) renderBody(); renderTabs(); renderCV(); }
