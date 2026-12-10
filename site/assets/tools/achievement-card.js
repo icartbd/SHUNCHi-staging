@@ -269,7 +269,7 @@
     }).join("");
     var done = doneCount();
     if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur && stepsEl.scrollWidth > stepsEl.clientWidth) { try { stepsEl.scrollLeft += cur.getBoundingClientRect().left - stepsEl.getBoundingClientRect().left - 40; } catch (e) {} }
+    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
   }
   function secDoneForTab(i) { return i === 0 ? doneCount() === SECTIONS.length : i === 1 ? doneCount() > 0 : false; }
 

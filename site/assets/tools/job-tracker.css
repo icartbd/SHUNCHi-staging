@@ -181,22 +181,13 @@
 .trk-none{font-size:14px;color:var(--muted);line-height:1.6;margin:8px 2px}
 .trk-sort{max-width:260px;margin-top:14px}
 .trk-viewseg{margin-left:auto}
-.trk-table{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
-.trk-head,.trk-row{display:grid;grid-template-columns:minmax(0,2.2fr) .8fr .9fr .9fr .9fr .9fr 84px;gap:8px;align-items:center;padding:10px 12px}
-.trk-head{background:var(--trk-bg,#0B1B3F);color:var(--trk-ink,#fff);font-size:12.5px;font-weight:700}
-.trk-head span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trk-row{border-top:1px solid var(--line);min-height:56px}
-.trk-row:hover{background:var(--surface)}
-.trk-row.over{background:#FDF0F0}
-.trk-cell{min-width:0;font-size:14px;color:var(--ink);overflow-wrap:break-word}
-.trk-main{display:flex;flex-direction:column;gap:1px;align-items:flex-start;min-width:0;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.trk-main b{font-size:14.5px;overflow-wrap:break-word}
-.trk-main span{font-size:13px;color:var(--muted);overflow-wrap:break-word}
-.trk-date{font-size:13.5px;color:var(--text);white-space:nowrap}
-.trk-date.soon{color:var(--accent-ink);font-weight:700}
-.trk-date.over{color:#D14343;font-weight:700}
-.trk-salary{font-size:13.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trk-ops{display:flex;gap:6px;justify-content:flex-end}
+.trk-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.trk-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.trk-card-top b{flex:1 1 auto;min-width:0}
+.trk-card-top .trk-pill{flex:0 0 auto}
+.trk-card.over{border-color:#F0B9B9;background:#FDF0F0}
+.trk-card small .soon{color:var(--accent-ink);font-weight:700}
+.trk-card small .over{color:#D14343;font-weight:700}
 .trk-pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
 .trk-pill.st-applied{background:var(--line);color:var(--text)}
 .trk-pill.st-screening{background:#E0F2FE;color:#0369A1}
@@ -290,15 +281,6 @@
   .cvb-ov-list{gap:0;border-top:1px solid var(--line)}
   .cvb-ov-row{border:0;border-radius:0;background:transparent;margin:0;padding:10px 2px;border-bottom:1px solid var(--line);min-height:50px}
   .cvb-ov-row:hover{border-color:transparent;background:var(--surface)}
-  /* table becomes cards */
-  .trk-table{border:0;background:transparent}
-  .trk-head{display:none}
-  .trk-row{display:flex;flex-wrap:wrap;gap:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-bottom:10px;padding:12px 14px}
-  .trk-main{flex:1 1 100%}
-  .trk-cell.trk-date,.trk-cell.trk-salary{font-size:13px}
-  .trk-cell.trk-status{order:2}
-  .trk-ops{margin-left:auto}
-  .trk-ops .cvb-ic{min-width:44px;height:44px}
   .trk-board{flex-direction:column;overflow-x:visible}
   .trk-col{flex:1 1 auto}
   .trk-report-t{font-size:12.5px}
@@ -320,5 +302,5 @@
 }
 
 /* focus states */
-.cvb-ov-row:focus-visible,.cvb-chip:focus-visible,.trk-alert:focus-visible,.trk-card:focus-visible,.trk-main:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}
+.cvb-ov-row:focus-visible,.cvb-chip:focus-visible,.trk-alert:focus-visible,.trk-card:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft);border-color:var(--accent)}
 .cvb-drawer-x:focus-visible,.cvb-drawer-del:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}

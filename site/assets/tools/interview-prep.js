@@ -481,7 +481,7 @@
       return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + "><i>" + (i + 1) + "</i>" + bi(t.en, t.bn) + "</button>";
     }).join("");
     if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * practisedCount() / DECK.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur && stepsEl.scrollWidth > stepsEl.clientWidth) { try { stepsEl.scrollLeft += cur.getBoundingClientRect().left - stepsEl.getBoundingClientRect().left - 40; } catch (e) {} }
+    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
   }
   function secDoneForTab(i) { return i === 0 ? practisedCount() === DECK.length : i === 1 ? practisedCount() > 0 : false; }
 

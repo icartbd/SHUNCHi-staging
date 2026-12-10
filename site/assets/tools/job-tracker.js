@@ -66,6 +66,7 @@
   function isClosed(a) { return CLOSED_STATUSES.indexOf(a.status) >= 0; }
 
   var MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MONTHS_EN_S = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var MONTHS_BN = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 
   /* ---------------------------------------------------------------- dates */
@@ -91,15 +92,15 @@
     return Math.round((db - da) / 86400000);
   }
   function bnDigits(s) { return String(s).replace(/[0-9]/g, function (d) { return "০১২৩৪৫৬৭৮৯"[+d]; }); }
-  function fmtDate(iso, lang) {
+  function fmtDate(iso, lang, short) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
     if (!m) return "";
-    var months = lang === "bn" ? MONTHS_BN : MONTHS_EN;
+    var months = lang === "bn" ? MONTHS_BN : (short ? MONTHS_EN_S : MONTHS_EN);
     var day = parseInt(m[3], 10), mon = months[parseInt(m[2], 10) - 1] || "";
     if (lang === "bn") return bnDigits(day) + " " + mon + " " + bnDigits(m[1]);
     return day + " " + mon + " " + m[1];
   }
-  function fmtShort(iso) { return fmtDate(iso, isBn() ? "bn" : "en"); }
+  function fmtShort(iso) { return fmtDate(iso, isBn() ? "bn" : "en", true); }
   function uid() { return "a" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
   /* ---------------------------------------------------------------- state */
@@ -108,7 +109,7 @@
       deadline: "", followup: "", salary: "", source: "", contact: "", notes: "" };
   }
   function blank() {
-    return { v: 1, theme: "navy", color: null, font: "sans", fs: "m", view: "table",
+    return { v: 1, theme: "navy", color: null, font: "sans", fs: "m", view: "list",
       filter: "all", sort: "applied-desc", apps: [] };
   }
   function s(v, n) { return typeof v === "string" ? v.slice(0, n || 400) : (typeof v === "number" ? String(v) : ""); }
@@ -128,7 +129,7 @@
     b.color = /^#[0-9a-f]{6}$/i.test(o.color || "") ? o.color : null;
     b.font = FONTS[o.font] ? o.font : "sans";
     b.fs = ["s", "m", "l"].indexOf(o.fs) >= 0 ? o.fs : "m";
-    b.view = o.view === "board" ? "board" : "table";
+    b.view = o.view === "board" ? "board" : "list";
     b.filter = o.filter === "all" || STATUSES.some(function (x) { return x.id === o.filter; }) ? o.filter : "all";
     b.sort = ["applied-desc", "applied-asc", "deadline", "company"].indexOf(o.sort) >= 0 ? o.sort : "applied-desc";
     if (Array.isArray(o.apps)) b.apps = o.apps.slice(0, 200).map(cleanApp);
@@ -268,7 +269,7 @@
     }).join("");
     var st = stats();
     if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = (st.total ? Math.min(100, Math.round(100 * st.responses / st.total)) : 0) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur && stepsEl.scrollWidth > stepsEl.clientWidth) { try { stepsEl.scrollLeft += cur.getBoundingClientRect().left - stepsEl.getBoundingClientRect().left - 40; } catch (e) {} }
+    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
   }
   function renderBody(keepFocus) {
     var t = TABS[step];
@@ -324,20 +325,22 @@
       '<p class="cvb-priv">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
   }
 
-  /* ---------------------------------------------------------------- applications tab */
-  function appRow(a) {
+  /* One application as a card row: the editor column is only 520px wide, so a
+     7-column table squeezes dates and pills until they overlap. Cards show
+     everything (company, role, status, applied, deadline, follow-up, salary)
+     with nothing truncated. Delete lives in the edit drawer. */
+  function listCard(a) {
     var t = todayISO();
     var fuOver = isActive(a) && a.followup && a.followup < t;
     var dlSoon = isActive(a) && a.deadline && a.deadline >= t && daysBetween(t, a.deadline) <= 7;
-    return '<div class="trk-row' + (fuOver ? " over" : "") + '" data-id="' + a.id + '">' +
-      '<button type="button" class="trk-cell trk-main" data-act="open" data-id="' + a.id + '"><b>' + esc(a.company || L("(No company)", "(প্রতিষ্ঠান নেই)")) + '</b><span>' + esc(a.role || L("(No role)", "(পদ নেই)")) + "</span></button>" +
-      '<span class="trk-cell trk-date">' + esc(fmtShort(a.applied)) + '</span>' +
-      '<span class="trk-cell trk-status">' + statusPill(a) + "</span>" +
-      '<span class="trk-cell trk-date' + (dlSoon ? " soon" : "") + '">' + (a.deadline ? esc(fmtShort(a.deadline)) : "—") + "</span>" +
-      '<span class="trk-cell trk-date' + (fuOver ? " over" : "") + '">' + (a.followup ? esc(fmtShort(a.followup)) + (fuOver ? " ⚠" : "") : "—") + "</span>" +
-      '<span class="trk-cell trk-salary">' + (a.salary ? esc(a.salary) : "—") + "</span>" +
-      '<span class="trk-cell trk-ops"><button type="button" class="cvb-ic" data-act="open" data-id="' + a.id + '" aria-label="' + L("Edit", "সম্পাদনা") + '">✎</button>' +
-      '<button type="button" class="cvb-ic del" data-act="del" data-id="' + a.id + '" aria-label="' + L("Delete", "মুছুন") + '">✕</button></span></div>';
+    var meta = L("Applied ", "আবেদন ") + esc(fmtShort(a.applied));
+    if (a.deadline) meta += ' · <span' + (dlSoon ? ' class="soon"' : "") + '>' + L("Deadline ", "শেষ তারিখ ") + esc(fmtShort(a.deadline)) + "</span>";
+    if (a.followup) meta += ' · <span' + (fuOver ? ' class="over"' : "") + '>' + L("Follow-up ", "ফলো-আপ ") + esc(fmtShort(a.followup)) + (fuOver ? " ⚠" : "") + "</span>";
+    if (a.salary) meta += " · " + esc(a.salary);
+    return '<button type="button" class="trk-card' + (fuOver ? " over" : "") + '" data-act="open" data-id="' + a.id + '">' +
+      '<span class="trk-card-top"><b>' + esc(a.company || L("(No company)", "(প্রতিষ্ঠান নেই)")) + "</b>" + statusPill(a) + "</span>" +
+      '<span>' + esc(a.role || L("(No role)", "(পদ নেই)")) + "</span>" +
+      "<small>" + meta + "</small></button>";
   }
   function boardCol(sd) {
     var items = filteredApps().filter(function (a) { return a.status === sd.id; });
@@ -362,12 +365,11 @@
     } else if (state.view === "board") {
       body = '<div class="trk-board">' + STATUSES.map(boardCol).join("") + "</div>";
     } else {
-      var head = '<div class="trk-head"><span>' + bi("Company / Role", "প্রতিষ্ঠান / পদ") + "</span><span>" + bi("Applied", "আবেদন") + "</span><span>" + bi("Status", "অবস্থা") + "</span><span>" + bi("Deadline", "শেষ তারিখ") + "</span><span>" + bi("Follow-up", "ফলো-আপ") + "</span><span>" + bi("Salary", "বেতন") + "</span><span></span></div>";
-      body = '<div class="trk-table">' + head + (list.length ? list.map(appRow).join("") : '<p class="trk-none">' + bi("Nothing with this status yet.", "এই অবস্থায় এখনো কিছু নেই।") + "</p>") + "</div>";
+      body = '<div class="trk-list">' + (list.length ? list.map(listCard).join("") : '<p class="trk-none">' + bi("Nothing with this status yet.", "এই অবস্থায় এখনো কিছু নেই।") + "</p>") + "</div>";
     }
     return '<h2>' + bi("Applications", "আবেদন") + '</h2><p class="cvb-tip">' + bi("One row per application. Tap a row to edit it, change its status as it moves, and keep a follow-up date on every open one.", "প্রতিটি আবেদনের জন্য এক লাইন। সম্পাদনা করতে লাইনে ট্যাপ করুন, এগোলে অবস্থা বদলান, আর খোলা প্রতিটি আবেদনে ফলো-আপের তারিখ রাখুন।") + "</p>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="add">' + bi("Add application", "আবেদন যোগ করুন") + "</button>" +
-      '<div class="cvb-seg trk-viewseg"><button type="button" data-act="view" data-v="table" aria-pressed="' + (state.view === "table") + '">' + bi("Table", "তালিকা") + '</button><button type="button" data-act="view" data-v="board" aria-pressed="' + (state.view === "board") + '">' + bi("Board", "বোর্ড") + "</button></div></div>" +
+      '<div class="cvb-seg trk-viewseg"><button type="button" data-act="view" data-v="list" aria-pressed="' + (state.view === "list") + '">' + bi("List", "তালিকা") + '</button><button type="button" data-act="view" data-v="board" aria-pressed="' + (state.view === "board") + '">' + bi("Board", "বোর্ড") + "</button></div></div>" +
       '<div class="cvb-chips">' + filters + "</div>" +
       '<label class="cvb-f trk-sort"><span>' + bi("Sort by", "সাজান") + '</span><select data-k="sort">' + sortOpts + "</select></label>" +
       body +
@@ -385,7 +387,7 @@
     var sw = COLORS.map(function (c) { return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + c + '"></button>'; }).join("");
     var fs = Object.keys(FONTS).map(function (k) { return '<button type="button" data-act="font" data-v="' + k + '" aria-pressed="' + (state.font === k) + '">' + bi(FONTS[k].en, FONTS[k].bn) + "</button>"; }).join("");
     var sz = [["s", "S"], ["m", "M"], ["l", "L"]].map(function (x) { return '<button type="button" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '">' + x[1] + "</button>"; }).join("");
-    var vw = [["table", "Table", "তালিকা"], ["board", "Board", "বোর্ড"]].map(function (x) { return '<button type="button" data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + bi(x[1], x[2]) + "</button>"; }).join("");
+    var vw = [["list", "List", "তালিকা"], ["board", "Board", "বোর্ড"]].map(function (x) { return '<button type="button" data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + bi(x[1], x[2]) + "</button>"; }).join("");
     return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a board theme and colour, then download your report as a PDF.", "বোর্ডের থিম ও রং বেছে নিন, তারপর রিপোর্ট PDF হিসেবে ডাউনলোড করুন।") + "</p>" +
       '<div class="cvb-grid">' +
       '<div class="w2"><span class="cvb-lab" style="margin-top:0">' + bi("Board theme", "বোর্ডের থিম") + '</span><div class="cvb-tpl">' + tp + "</div></div>" +
