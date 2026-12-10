@@ -322,7 +322,7 @@
       '<button type="button" class="btn btn-ghost" data-act="pdf">' + bi("Download report (PDF)", "রিপোর্ট PDF ডাউনলোড") + "</button></div>" +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
+      '<p class="cvb-priv">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* One application as a card row: the editor column is only 520px wide, so a
@@ -403,7 +403,7 @@
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. The report lists your applications, pipeline and follow-ups.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। রিপোর্টে আপনার আবেদন, পাইপলাইন ও ফলো-আপের তালিকা থাকে।") + "</div></div>" +
       '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<p class="cvb-priv w2">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
+      '<p class="cvb-priv w2">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
   /* ---------------------------------------------------------------- follow-up help tab */

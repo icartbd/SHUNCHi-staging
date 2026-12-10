@@ -360,7 +360,7 @@
       downloadButtons() +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your letterhead is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "লেটারহেড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
+      '<p class="cvb-priv">' + bi("Your letterhead is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "লেটারহেড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- content tab */
@@ -425,7 +425,7 @@
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("A4 is 210 × 297 mm. Keep the logo and contact lines inside a safe margin of about 13 mm from the edge, and check the print version — colours and the logo must stay sharp in black and white too.", "A4 হলো ২১০ × ২৯৭ মিমি। লোগো ও যোগাযোগের লাইন কিনারা থেকে প্রায় ১৩ মিমি ভেতরে রাখুন, আর প্রিন্ট সংস্করণ দেখে নিন — সাদা-কালোতেও রং ও লোগো পরিষ্কার থাকতে হবে।") + "</div></div>" +
       '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<p class="cvb-priv w2">' + bi("Your letterhead is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "লেটারহেড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
+      '<p class="cvb-priv w2">' + bi("Your letterhead is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "লেটারহেড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */

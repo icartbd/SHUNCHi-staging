@@ -407,7 +407,10 @@ HOME_LD = [
     {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": qn, "acceptedAnswer": {"@type": "Answer", "text": an}} for qn, an in FAQ_ITEMS]},
 ]
-HOME_TOOLS = ["build-cv","invoice-maker","pdf-tools","image-compressor","budget-calculator","tour-calculator","bangla-typing","qr-code","bijoy-unicode"]
+HOME_LIVE = [t["id"] for t in TOOLS if t["s"] == "live"]
+HOME_SOON_IDS = ["budget-calculator","tour-calculator","qr-code","pdf-tools","image-compressor","bangla-typing","bijoy-unicode","currency-converter","age-calculator"]
+_HOME_STATUS = {t["id"]: t["s"] for t in TOOLS}
+HOME_SOON = [i for i in HOME_SOON_IDS if _HOME_STATUS.get(i, "soon") != "live"]
 reg("", "1.0", "weekly")
 home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing for Windows",
             "Free AI voice typing app for Windows. Press a shortcut, speak Bangla or English, and the text is typed in any app. বাংলা ভয়েস টাইপিং।",
@@ -496,8 +499,10 @@ home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing
     <h2><span class="en">More from the developer</span><span class="bn">ডেভেলপারের আরও কাজ</span></h2>
     <p><span class="en">Free apps and everyday tools, added one by one. Everything is in one place.</span><span class="bn">ফ্রি অ্যাপ ও রোজকার কাজের টুল, একে একে যোগ হচ্ছে। সবকিছু এক জায়গায়।</span></p></div>
   <div class="app-list" id="app-list">''' + apps_static("", 4) + f'''</div>
-  <h3 style="margin:44px 0 18px;font-size:22px"><span class="en">Most powerful free tools, coming soon</span><span class="bn">সবচেয়ে কাজের ফ্রি টুল, শীঘ্রই আসছে</span></h3>
-  ''' + spotlight("") + '''<div id="tool-grid">''' + tools_static(HOME_TOOLS) + f'''</div>
+  <h3 style="margin:44px 0 18px;font-size:22px"><span class="en">Most useful free tools</span><span class="bn">সবচেয়ে কাজের ফ্রি টুল</span></h3>
+  ''' + spotlight("") + '''<div id="tool-grid">''' + tools_static(HOME_LIVE) + f'''</div>
+  <h3 style="margin:44px 0 18px;font-size:22px"><span class="en">Coming soon</span><span class="bn">শীঘ্রই আসছে</span></h3>
+  <div id="tool-grid-soon">''' + tools_static(HOME_SOON) + f'''</div>
   <p style="margin-top:28px"><a class="btn btn-ghost" href="apps/index.html"><span class="en">See all apps and tools</span><span class="bn">সব অ্যাপ ও টুল দেখুন</span> <span aria-hidden="true">→</span></a></p>
   ''' + SUGGEST_FORM + f'''
 </div></section>

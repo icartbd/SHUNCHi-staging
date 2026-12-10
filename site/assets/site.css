@@ -312,9 +312,9 @@ html[lang="bn"] .foot-grid h4{text-transform:none;letter-spacing:0;font-size:14p
   .steps>li{padding-bottom:26px}
   .steps h3{font-size:18px}
   /* apps teaser on home: swipe row */
-  #tool-grid .tools{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--gutter)*-1);padding:2px var(--gutter) 10px;scrollbar-width:none}
-  #tool-grid .tools::-webkit-scrollbar{display:none}
-  #tool-grid .tool{flex:0 0 76%;scroll-snap-align:start;display:flex;flex-direction:column}
+  #tool-grid .tools,#tool-grid-soon .tools{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(var(--gutter)*-1);padding:2px var(--gutter) 10px;scrollbar-width:none}
+  #tool-grid .tools::-webkit-scrollbar,#tool-grid-soon .tools::-webkit-scrollbar{display:none}
+  #tool-grid .tool,#tool-grid-soon .tool{flex:0 0 76%;scroll-snap-align:start;display:flex;flex-direction:column}
   .app-row{padding:16px 0}
   /* apps hub: compact list rows */
   .page-head{padding-top:18px}
@@ -326,13 +326,13 @@ html[lang="bn"] .foot-grid h4{text-transform:none;letter-spacing:0;font-size:14p
   .cat-block{margin-bottom:28px;scroll-margin-top:150px}
   .cat-head h3{font-size:20px}.cat-desc{font-size:14.5px;margin-bottom:12px}
   .tools .tool{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start;padding:14px}
-  #tool-grid .tools .tool{display:flex}
+  #tool-grid .tools .tool,#tool-grid-soon .tools .tool{display:flex}
   .tools .tool-foot{border:0;padding:0;flex-direction:column;align-items:flex-end}
   .tools .tool-cat{display:none}
   .tools .tool p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
-  #tool-grid .tool-foot{flex-direction:row;border-top:1px solid var(--line);padding-top:12px;align-items:center;justify-content:space-between}
-  #tool-grid .tool-cat{display:block}
-  #tool-grid .tool p{-webkit-line-clamp:3}
+  #tool-grid .tool-foot,#tool-grid-soon .tool-foot{flex-direction:row;border-top:1px solid var(--line);padding-top:12px;align-items:center;justify-content:space-between}
+  #tool-grid .tool-cat,#tool-grid-soon .tool-cat{display:block}
+  #tool-grid .tool p,#tool-grid-soon .tool p{-webkit-line-clamp:3}
   .suggest{padding:20px;flex-direction:column;align-items:stretch}
   .suggest .btn{width:100%}
   /* faq / developer / download */
@@ -346,7 +346,7 @@ html[lang="bn"] .foot-grid h4{text-transform:none;letter-spacing:0;font-size:14p
 }
 @media (max-width:360px){.hero h1{font-size:38px}.rules li{flex-basis:86%}.tabbar a{font-size:10px}}
 .hero-grid>*,.setup>*,.dev>*,.foot-grid>*,.rules li,.app-row>*{min-width:0}
-@media (max-width:900px){main,.wrap{max-width:100vw}.pills,.rules,#tool-grid .tools,.chips{max-width:100vw}}
+@media (max-width:900px){main,.wrap{max-width:100vw}.pills,.rules,#tool-grid .tools,#tool-grid-soon .tools,.chips{max-width:100vw}}
 
 /* ---------- compact footer ---------- */
 .site-footer{padding:22px 0 16px;margin-top:16px}

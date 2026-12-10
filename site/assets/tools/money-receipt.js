@@ -369,7 +369,7 @@
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your receipt is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "রসিদ আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
+      '<p class="cvb-priv">' + bi("Your receipt is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "রসিদ আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- content tab */
@@ -414,7 +414,7 @@
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. The receipt prints on one page, with the amount in figures and in words.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। রসিদ এক পাতায় ছাপা হয়, টাকার অঙ্ক ও কথায় লেখা সহ।") + "</div></div>" +
       '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<p class="cvb-priv w2">' + bi("Your receipt is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "রসিদ আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
+      '<p class="cvb-priv w2">' + bi("Your receipt is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "রসিদ আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */

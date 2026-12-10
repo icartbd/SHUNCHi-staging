@@ -266,7 +266,7 @@
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
+      '<p class="cvb-priv">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- content tab */
@@ -328,7 +328,7 @@
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. Your CV is plain text inside, so job portals can read it.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। সিভির লেখা সাধারণ টেক্সট হিসেবে থাকে, তাই জব পোর্টাল সহজে পড়তে পারে।") + "</div></div>" +
       '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<p class="cvb-priv w2">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
+      '<p class="cvb-priv w2">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */
@@ -412,7 +412,7 @@
         (ph ? '<button type="button" class="cvb-ic" style="width:auto;min-height:44px;height:44px;padding:0 12px" data-act="nophoto">' + L("Remove", "সরান") + "</button>" : "") +
         '<small style="display:block;color:var(--muted);margin-top:6px">' + bi("Stays on your device. Many employers prefer no photo, so it is up to you.", "ছবি শুধু আপনার ডিভাইসেই থাকে। অনেক নিয়োগকর্তা ছবি ছাড়াই পছন্দ করেন, তাই সিদ্ধান্ত আপনার।") + "</small></div></div>" +
         fld("p.name", "Full name", "পূর্ণ নাম", "Rahim Uddin", "রহিম উদ্দিন", { w2: true, max: 80 }) +
-        fld("p.title", "Job title you want", "যে পদে আবেদন করছেন", "Sales Executive", "সেলস এক্সিকিউটিভ", { w2: true, max: 100 }) +
+        fld("p.title", "Professional Title", "প্রফেশনাল টাইটেল", "Sales Executive", "সেলস এক্সিকিউটিভ", { w2: true, max: 100 }) +
         fld("p.email", "Email", "ইমেইল", "name@example.com", "name@example.com", { type: "email" }) +
         fld("p.phone", "Phone", "ফোন", "01XXX-XXXXXX", "০১XXX-XXXXXX", { type: "tel", max: 40 }) +
         fld("p.city", "City / country", "শহর / দেশ", "Dhaka, Bangladesh", "ঢাকা, বাংলাদেশ") +

@@ -572,7 +572,7 @@
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your practice is built on this device. When you download your notes, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "অনুশীলন আপনার ডিভাইসেই তৈরি হয়। নোট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>";
+      '<p class="cvb-priv">' + bi("Your practice is built on this device. When you download your notes, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "অনুশীলন আপনার ডিভাইসেই তৈরি হয়। নোট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- practice tab */
@@ -625,7 +625,7 @@
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("Practise out loud: flip a card, answer in your own words for two minutes, then check the tips. Mark “I know this” only when you can answer without looking.", "জোরে জোরে অনুশীলন করুন: কার্ড উল্টান, নিজের ভাষায় দুই মিনিট উত্তর দিন, তারপর টিপস দেখুন। না দেখে উত্তর দিতে পারলেই “এটা জানি” চিহ্ন দিন।") + "</div></div>" +
       '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<p class="cvb-priv w2">' + bi("Your practice is built on this device. When you download your notes, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "অনুশীলন আপনার ডিভাইসেই তৈরি হয়। নোট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
+      '<p class="cvb-priv w2">' + bi("Your practice is built on this device. When you download your notes, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "অনুশীলন আপনার ডিভাইসেই তৈরি হয়। নোট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */
