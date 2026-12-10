@@ -1,7 +1,11 @@
-SHUNCHi 5.0.4 — Project moved to a new GitHub home
+SHUNCHi 5.0.4 — Stays responsive after long idle time
 =====================================================================
 
-1. Updates and downloads now come from SHUNCHi's new GitHub home. Nothing changes for you: your settings, key and history stay as they are.
+1. Fixed: after the app was left idle for a long time, the shortcuts (Win + Left Ctrl / Win + Left Shift) sometimes did not respond. They are now checked directly with Windows, so they keep working even if Windows drops the keyboard hook.
+2. Fixed: the app could get stuck while listening. If the microphone stops sending sound, SHUNCHi now stops by itself, shows a short message and reloads the microphone list.
+3. The first dictation after a long idle time or after waking the PC now opens the microphone reliably (the device list is refreshed in the background, and once more if the first try fails).
+4. A slow network no longer keeps the app "busy" for long: it recovers sooner and is ready for the next dictation.
+5. Updates and downloads now come from SHUNCHi's new GitHub home. Your settings, key and history stay as they are.
 
 SHUNCHi 5.0.3 — Reliable after restart, quicker start, natural Bangla
 =====================================================================

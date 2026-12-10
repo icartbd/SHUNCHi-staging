@@ -811,7 +811,7 @@ class MicrophoneScanner(threading.Thread):
             self.signals.microphones_ready.emit([], None)
 
 
-def gemini_post(api_key, model, payload, timeout=40):
+def gemini_post(api_key, model, payload, timeout=30):
     """POST to generateContent. The key travels in a header, never in the URL or the logs."""
     url = f"{API_BASE}/{model}:generateContent"
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -1653,6 +1653,7 @@ class HotkeyManager(threading.Thread):
         super().__init__(daemon=True, name="SHUNCHi-Hotkeys")
         self.signals = signals
         self.listener = None
+        self._stop = threading.Event()
 
     def run(self):
         try:
@@ -1681,10 +1682,36 @@ class HotkeyManager(threading.Thread):
                 if pk.Key.cmd_l not in pressed or pk.Key.shift_l not in pressed:
                     latched.discard("english")
 
+            lock = threading.Lock()
+
             def emit_once(name, language):
-                if name not in latched:
+                with lock:
+                    if name in latched:
+                        return
                     latched.add(name)
-                    self.signals.hotkey.emit(language)
+                self.signals.hotkey.emit(language)
+
+            def poll_loop():
+                """Windows can silently remove a keyboard hook after a long idle time or when the PC was busy; the hook
+                thread then looks alive but hears nothing. Asking Windows for the key state does not depend on any hook,
+                so this loop keeps the shortcuts working even when the hook has died."""
+                user32 = ctypes.windll.user32
+                held = lambda vk: bool(user32.GetAsyncKeyState(vk) & 0x8000)
+                while not self._stop.is_set():
+                    try:
+                        win, ctrl, shift = held(0x5B), held(0xA2), held(0xA0)
+                        if win and ctrl and not shift:
+                            emit_once("bangla", "bn-BD")
+                        elif win and shift and not ctrl:
+                            emit_once("english", "en-US")
+                        with lock:
+                            if not (win and ctrl):
+                                latched.discard("bangla")
+                            if not (win and shift):
+                                latched.discard("english")
+                    except Exception:
+                        logging.exception("Hotkey poll failed")
+                    self._stop.wait(0.03)
 
             def on_press(key):
                 try:
@@ -1711,6 +1738,8 @@ class HotkeyManager(threading.Thread):
                 except Exception:
                     logging.exception("Hotkey release handler failed")
 
+            if os.name == "nt":
+                threading.Thread(target=poll_loop, daemon=True, name="SHUNCHi-HotkeyPoll").start()
             self.listener = pk.Listener(on_press=on_press, on_release=on_release)
             self.listener.start()
             self.listener.join()
@@ -1721,6 +1750,7 @@ class HotkeyManager(threading.Thread):
                 "and check Windows security permissions.\n\n" + str(exc))
 
     def stop(self):
+        self._stop.set()
         try:
             if self.listener:
                 self.listener.stop()
@@ -4357,6 +4387,8 @@ class MainWindow(QMainWindow):
         self._hook_deaths = 0
         self._shown_once = False
         self._last_tick = time.monotonic()
+        self._last_audio = time.monotonic()
+        self._last_mic_scan = time.monotonic()
         self.spec_state = "none"        # none | running | done | failed
         self.spec_text = ""
         self.spec_voiced = -1
@@ -4590,7 +4622,7 @@ class MainWindow(QMainWindow):
             self.dashboard_page.set_activity(READY_TEXT)
 
     def _arm_watchdog(self):
-        self.watchdog.start(130000)
+        self.watchdog.start(90000)
 
     def _unstick(self):
         """Safety net: if writing never finishes (network hang, lost signal) release the app so the next
@@ -4610,6 +4642,20 @@ class MainWindow(QMainWindow):
         QMessageBox.warning(self, APP_NAME, str(message))
 
     # ------------------------------------------------------------------ keyboard hook health
+    def _audio_stalled(self):
+        """The microphone stopped delivering sound (device unplugged, Bluetooth asleep, driver reset). Do not leave the
+        popup listening forever: close it and reload the device list so the next try works."""
+        logging.warning("No audio for 4 s while recording; releasing the microphone")
+        self.recording = False
+        stream, self.audio_stream = self.audio_stream, None
+        if stream is not None:
+            threading.Thread(target=close_stream_quietly, args=(stream,), daemon=True).start()
+        self.chunks = []
+        self.popup.show_error("The microphone stopped responding. Please try again.")
+        self.show_status("The microphone stopped responding. Please try again.")
+        self._last_mic_scan = time.monotonic()
+        QTimer.singleShot(600, lambda: MicrophoneScanner(self.signals, refresh=True).start())
+
     def _restart_hotkeys(self):
         if self.recording or self.processing:
             return
@@ -4632,6 +4678,12 @@ class MainWindow(QMainWindow):
             self._hook_deaths += 1
         if slept:
             QTimer.singleShot(20000, self.auto_update_check)
+        if self.recording and now - self._last_audio > 4.0 and now - self.recording_start > 4.0:
+            self._audio_stalled()
+        elif not self.recording and not self.processing and (slept or now - self._last_mic_scan > 600):
+            # Keep the microphone list fresh while idle so the next dictation opens at once (also right after wake-up).
+            self._last_mic_scan = now
+            MicrophoneScanner(self.signals, refresh=True).start()
         if slept or dead:
             self._restart_hotkeys()
 
@@ -4947,6 +4999,7 @@ class MainWindow(QMainWindow):
             saved = preferred if preferred is not None else self.available_devices[0][0]
         self.stream_device = saved
         self.mic_scan_complete = True
+        self._last_mic_scan = time.monotonic()
         self.settings_page.populate_microphones(self.available_devices, saved)
         if not self.available_devices:
             # Right after Windows starts the audio service may not be ready: look again a few times.
@@ -5053,7 +5106,16 @@ class MainWindow(QMainWindow):
         self.spec_count, self.spec_adopted, self.pending_pcm = 0, False, b""
         self.vad = VoiceActivityDetector(self.silence_seconds, 8.0, self.max_minutes * 60.0)
         try:
-            self._start_microphone()
+            try:
+                self._start_microphone()
+            except Exception:
+                # After a long idle time, a sleep or a re-plugged microphone, Windows may have changed the device list.
+                # Reload it once and try again before telling the person anything.
+                logging.warning("Microphone start failed; refreshing the device list and retrying once")
+                self.recording = False
+                MicrophoneScanner(self.signals, refresh=True).run()
+                QApplication.processEvents()
+                self._start_microphone()
         except Exception as exc:
             logging.exception("Microphone start failed")
             self.recording = False
@@ -5101,6 +5163,7 @@ class MainWindow(QMainWindow):
     def audio_callback(self, indata, frames, time_info, status):
         if not self.recording:
             return
+        self._last_audio = time.monotonic()
         try:
             samples = indata.astype(np.float32)
             mono = samples.mean(axis=1) if samples.ndim > 1 and samples.shape[1] > 1 else samples.reshape(-1)
