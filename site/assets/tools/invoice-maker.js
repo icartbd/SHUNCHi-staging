@@ -835,7 +835,6 @@
     if (act === "eye") { if (idx != null && state.items[idx]) { state.items[idx].show = state.items[idx].show === false; changed(true); } return; }
     if (act === "del-item") {
       if (idx != null && state.items[idx]) {
-        if (!confirm(L("Delete this item: " + (state.items[idx].desc || "Item") + "?", (state.items[idx].desc || "আইটেম") + " — এই আইটেমটি মুছে ফেলবেন?"))) return;
         state.items.splice(idx, 1);
         closeDrawer(); changed(true);
       }

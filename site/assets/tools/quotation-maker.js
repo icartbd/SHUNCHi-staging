@@ -812,11 +812,11 @@
       changed(true); openDrawer("terms", state.terms.length - 1); return;
     }
     if (act === "del-item") {
-      if (confirm(L("Delete this item?", "এই আইটেমটি মুছে ফেলবেন?"))) { state.items.splice(idx, 1); closeDrawer(); changed(true); }
+      if (idx >= 0 && idx < state.items.length) { state.items.splice(idx, 1); closeDrawer(); changed(true); }
       return;
     }
     if (act === "del-term") {
-      if (confirm(L("Delete this term?", "এই শর্তটি মুছে ফেলবেন?"))) { state.terms.splice(idx, 1); closeDrawer(); changed(true); }
+      if (idx >= 0 && idx < state.terms.length) { state.terms.splice(idx, 1); closeDrawer(); changed(true); }
       return;
     }
     if (act === "eye") { state.items[idx].show = state.items[idx].show === false; changed(true); return; }
