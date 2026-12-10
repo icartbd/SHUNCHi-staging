@@ -45,11 +45,6 @@ if full and not slug:
     if wa.get("size"): data["web_installer_size"] = wa["size"]
 if not slug and not (full and web):
     raise SystemExit("A SHUNCHi release needs BOTH SHUNCHi_Setup_<version>.exe and SHUNCHi_Setup.exe attached.")
-# Already-installed apps (<= 5.0.3) only trust github.com/theruhulaamin/... links. GitHub redirects that path to the new owner,
-# so update.json keeps the legacy owner name. Do not remove until old versions are gone.
-LEGACY = "theruhulaamin"
-for k in ("installer_url", "web_installer_url"):
-    if data.get(k): data[k] = re.sub(r"(github\.com/)[^/]+(/)", r"\g<1>" + LEGACY + r"\g<2>", data[k], count=1)
 if slug:
     (site / "updates").mkdir(exist_ok=True)
     (site / "updates" / f"{slug}.json").write_text(json.dumps(data, indent=2, ensure_ascii=False))
