@@ -37,7 +37,7 @@ var APPS = [
     bn: "প্রতিটি উইন্ডোজ অ্যাপে বাংলা ও ইংরেজি এআই ভয়েস টাইপিং।",
     url: "download/index.html", more: "index.html", badge: "v4", s: "live", logo: "assets/shunchi-icon.png" },
   { name: "distrivoo", en: "A smart ERP solution for growing businesses.", bn: "ক্রমবর্ধমান ব্যবসার জন্য স্মার্ট ইআরপি সমাধান।",
-    link: "https://distrivoo.com", badge: "", s: "next", logo: "assets/apps/distrivoo.svg" },
+    link: "https://distrivoo.com", badge: "", s: "next", logo: "assets/apps/distrivoo.png" },
   { name: "iCart", en: "An online marketplace for buyers and sellers.", bn: "ক্রেতা ও বিক্রেতার অনলাইন মার্কেটপ্লেস।",
     link: "https://icart.bd", badge: "", s: "next", logo: "assets/apps/icart.svg" },
   { name: "FiNest", en: "Your family's accounts, kept together and safe.", bn: "পরিবারের হিসাব, সবার জন্য এক জায়গায় নিরাপদ।",

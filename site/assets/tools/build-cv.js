@@ -192,6 +192,7 @@
         '<div class="w2"><span class="cvb-lab">' + bi("Section headings in", "সেকশনের শিরোনাম") + '</span><div class="cvb-seg">' + lg + "</div></div>" +
         '<div class="w2"><div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>" +
         '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
+        '<p class="cvb-lognote" id="cvb-lognote"></p>' +
         '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
         '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. Your CV is plain text inside, so job portals can read it.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। সিভির লেখা সাধারণ টেক্সট হিসেবে থাকে, তাই জব পোর্টাল সহজে পড়তে পারে।") + "</div></div>";
     }
@@ -234,12 +235,12 @@
     var st = STEPS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     bodyEl.innerHTML = "<h2>" + bi(st.en, st.bn) + '</h2><p class="cvb-tip">' + bi(st.tipEn, st.tipBn) + '</p><div class="cvb-grid">' + PANES[st.id]() + "</div>" +
-      (step === STEPS.length - 1 ? '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div><p class="cvb-priv">' + bi("Private: your CV is built on this device and saved only in this browser. Nothing is uploaded.", "গোপনীয়: সিভি আপনার ডিভাইসেই তৈরি হয় এবং শুধু এই ব্রাউজারে সেভ থাকে। কিছুই আপলোড হয় না।") + "</p>" : "");
+      (step === STEPS.length - 1 ? '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div><p class="cvb-priv">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p>" : "");
     navEl.innerHTML = (step > 0 ? '<button type="button" class="btn btn-ghost" data-act="prev">← ' + L("Back", "পেছনে") + "</button>" : "<span></span>") +
       '<button type="button" class="btn btn-ghost cvb-pvbtn" data-act="view" data-v="preview">' + L("Preview", "প্রিভিউ") + "</button>" +
       (step < STEPS.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">' + L("Next", "পরের ধাপ") + " →</button>" : "<span></span>");
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
-    counter();
+    counter(); afterBody();
   }
   function counter() { var c = $("#cvb-sc"); if (c) { var w = state.summary.trim() ? state.summary.trim().split(/\s+/).length : 0; c.textContent = w + " " + L("words", "শব্দ"); } }
   var cvbEl = $("#cvb");
@@ -363,6 +364,7 @@
     else if (act === "cvlang") { state.cvlang = v; changed(true); }
     else if (act === "pdf") printCV();
     else if (act === "savefile") saveFile();
+    else if (act === "loadprofile") fromProfile();
     else if (act === "loadfile") { var f = $("#cvb-file"); if (f) f.click(); }
     else if (act === "sample") { var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, cvlang: state.cvlang }; state = clean(SAMPLE); for (var k2 in keep) state[k2] = keep[k2]; changed(true); }
     else if (act === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); changed(true); } }
@@ -385,17 +387,84 @@
     };
     fr.readAsDataURL(file);
   }
-  function printCV() {
+  /* ---------------------------------------------------------------- login gate + profile copy
+     Downloading (PDF or file) needs a free SHUNCHi login. The CV is then kept in the person's profile
+     (users/<uid>/appdata/cv) so it can be opened again from any device. */
+  var A = function () { return window.SHAuth || null; };
+  var lockEl = document.documentElement;
+  function setLock() { var a = A(); lockEl.setAttribute("data-cv-lock", a && a.user ? "0" : "1"); }
+  function authReady() { var a = A(); return a && a.ready ? a.ready().then(function () { return a; }, function () { return null; }) : Promise.resolve(null); }
+  function loggedIn() { var a = A(); return !!(a && a.user); }
+  function afterBody() {
+    var ln = $("#cvb-lognote");
+    if (ln) ln.innerHTML = loggedIn()
+      ? bi("You are logged in. Your CV is saved to your profile when you download.", "আপনি লগইন করা আছেন। ডাউনলোড করলে সিভি আপনার প্রোফাইলে সেভ থাকবে।")
+      : bi("Free login needed to download. Your CV is then saved to your profile.", "ডাউনলোড করতে ফ্রি লগইন লাগবে। এরপর সিভি আপনার প্রোফাইলে সেভ থাকবে।");
+    if (step === 0 && !$("#cvb-saved")) {
+      var g = bodyEl.querySelector(".cvb-grid"); if (g) { var d = document.createElement("div"); d.id = "cvb-saved"; d.className = "cvb-saved"; d.hidden = true; g.parentNode.insertBefore(d, g); }
+    }
+    checkSaved();
+  }
+  var savedChecked = "";
+  function checkSaved() {
+    var box = $("#cvb-saved"); if (!box) return;
+    var a = A(); if (!a || !a.user || !isEmpty()) { box.hidden = true; return; }
+    a.getAppData("cv").then(function (data) {
+      if (!data || !data.p || !(data.p.name || data.summary)) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = '<span>' + bi("Your saved CV was found in your profile", "আপনার প্রোফাইলে সেভ করা সিভি পাওয়া গেছে") + (data.p.name ? ": <b>" + esc(data.p.name) + "</b>" : "") + '</span><button type="button" class="btn btn-primary btn-sm" data-act="loadprofile">' + L("Open it", "খুলুন") + "</button>";
+    }, function () { box.hidden = true; });
+  }
+  function toProfile() {
+    var a = A(); if (!a || !a.user) return Promise.reject(new Error("signed-out"));
+    var data = JSON.parse(JSON.stringify(state)); if (data.p && data.p.photo && data.p.photo.length > 250000) data.p.photo = "";
+    return a.saveAppData("cv", data);
+  }
+  function fromProfile() {
+    var a = A(); if (!a || !a.user) return;
+    a.getAppData("cv").then(function (data) {
+      if (!data) { msg(L("No saved CV in your profile yet.", "প্রোফাইলে এখনো কোনো সিভি সেভ নেই।"), "err"); return; }
+      var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, cvlang: state.cvlang };
+      state = clean(data); save(); go(0); renderCV();
+      var b = $("#cvb-saved"); if (b) b.hidden = true;
+    }, function () { msg(L("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"), "err"); });
+  }
+  var waiting = false;
+  function needLogin() {
+    msg(L("Please log in or sign up (free) to download. Your CV will be saved to your profile.", "ডাউনলোড করতে লগইন বা সাইন আপ করুন (ফ্রি)। সিভি আপনার প্রোফাইলে সেভ থাকবে।"), "err");
+    var a = A(); if (a && a.open) a.open("login");
+    waiting = true;
+  }
+  function withLogin(kind) {
     if (!state.p.name.trim()) { msg(L("Please add your name first (Step 1).", "আগে আপনার নাম দিন (ধাপ ১)।"), "err"); return; }
+    msg(L("Checking your login…", "লগইন দেখা হচ্ছে…"), "");
+    authReady().then(function (a) {
+      if (!a) { msg(L("Login could not be loaded. Reload the page and try again.", "লগইন লোড হয়নি। পেজ রিলোড করে আবার চেষ্টা করুন।"), "err"); return; }
+      setLock();
+      if (!a.user) { needLogin(); return; }
+      toProfile().then(function () { return true; }, function (e) { return false; }).then(function (saved) {
+        if (kind === "pdf") doPrint(saved); else doSaveFile(saved);
+      });
+    });
+  }
+  function printCV() { withLogin("pdf"); }
+  function saveFile() { withLogin("file"); }
+  function doPrint(saved) {
     var old = document.title; document.title = state.p.name.trim() + " - CV";
-    msg(L("Choose “Save as PDF” in the print window.", "প্রিন্ট উইন্ডোতে “Save as PDF” বেছে নিন।"), "ok");
+    msg(L("Choose “Save as PDF” in the print window.", "প্রিন্ট উইন্ডোতে “Save as PDF” বেছে নিন।") + (saved ? " " + L("A copy is saved to your profile.", "একটি কপি আপনার প্রোফাইলে সেভ হয়েছে।") : " " + L("(Could not save to your profile this time.)", "(এইবার প্রোফাইলে সেভ করা যায়নি।)")), saved ? "ok" : "err");
     setTimeout(function () { window.print(); setTimeout(function () { document.title = old; }, 800); }, 60);
   }
-  function saveFile() {
+  function doSaveFile(saved) {
     var blob = new Blob([JSON.stringify(state)], { type: "application/json" }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = ((state.p.name || "cv").trim().replace(/[^\w\-]+/g, "-") || "cv") + "-shunchi-cv.json";
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    msg(L("Saved. Open this file here later to continue.", "সেভ হয়েছে। পরে এই ফাইল এখানে খুলে কাজ চালিয়ে যেতে পারবেন।"), "ok");
+    msg(L("Saved. Open this file here later to continue.", "সেভ হয়েছে। পরে এই ফাইল এখানে খুলে কাজ চালিয়ে যেতে পারবেন।") + (saved ? " " + L("A copy is also in your profile.", "একটি কপি আপনার প্রোফাইলেও আছে।") : ""), "ok");
+  }
+  function watchAuth() {
+    setLock();
+    var tries = 0, t = setInterval(function () { var a = A(); if (a && a.onChange) { clearInterval(t); a.onChange(function (u) { setLock(); afterBody();
+      if (u && waiting) { waiting = false; msg(L("You are logged in. Tap Download PDF again.", "লগইন হয়েছে। আবার “PDF ডাউনলোড” চাপুন।"), "ok"); }
+    }); a.ready && a.ready().then(function () { setLock(); afterBody(); }, function () {}); } else if (++tries > 80) clearInterval(t); }, 150);
   }
   function readFile(file) {
     if (file.size > 1500000) { msg(L("That file is too large.", "ফাইলটি অনেক বড়।"), "err"); return; }
@@ -406,7 +475,7 @@
 
   /* ---------------------------------------------------------------- start */
   load();
-  renderSteps(); renderBody(); renderCV();
+  renderSteps(); renderBody(); renderCV(); watchAuth();
   new MutationObserver(function () { renderBody(true); renderCV(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.__cvb = { state: function () { return state; }, go: go };   // used by the automated test
 })();

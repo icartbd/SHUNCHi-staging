@@ -335,7 +335,7 @@
     api.listIdeas().then(renderIdeas, function () {});
     api.listAppData().then(function (a) {
       $("#st-data").textContent = a.length; var box = $("#ac-data");
-      box.innerHTML = a.length ? a.map(function (x) { return '<div class="ac-row"><div><b>' + esc(x.id) + '</b><span class="muted">' + esc(fmtDate(x.updatedAt)) + '</span></div><button type="button" class="au-link" data-ddel="' + esc(x.id) + '">' + L("Delete", "ডিলিট") + '</button></div>'; }).join("") : '<div class="empty-state small"><b>' + L("Nothing saved yet", "এখনো কিছু সেভ নেই") + '</b><span>' + L("Data from the upcoming tools will be kept here.", "আসন্ন টুলগুলোর ডেটা এখানে থাকবে।") + '</span></div>';
+      box.innerHTML = a.length ? a.map(function (x) { var isCv = x.id === "cv", nm = isCv ? L("CV Builder", "সিভি বিল্ডার") + (x.data && x.data.p && x.data.p.name ? " · " + x.data.p.name : "") : x.id; return '<div class="ac-row"><div><b>' + esc(nm) + '</b><span class="muted">' + esc(fmtDate(x.updatedAt)) + '</span></div><button type="button" class="au-link" data-ddel="' + esc(x.id) + '">' + L("Delete", "ডিলিট") + '</button></div>'; }).join("") : '<div class="empty-state small"><b>' + L("Nothing saved yet", "এখনো কিছু সেভ নেই") + '</b><span>' + L("Data from the upcoming tools will be kept here.", "আসন্ন টুলগুলোর ডেটা এখানে থাকবে।") + '</span></div>';
       box.querySelectorAll("[data-ddel]").forEach(function (b) { b.onclick = function () { api.deleteAppData(b.dataset.ddel).then(loadLists); }; });
     }, function () {});
     api.myComments().then(function (a) {
