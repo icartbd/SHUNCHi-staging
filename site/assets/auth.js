@@ -72,7 +72,6 @@
   api.saveAppData = function (appId, data) { var u = auth.currentUser; if (!u || api.blocked) return Promise.reject(new Error("signed-out")); return F.setDoc(F.doc(db, "users", u.uid, "appdata", String(appId)), { data: data, updatedAt: F.serverTimestamp() }); };
   api.getAppData = function (appId) { var u = auth.currentUser; if (!u) return Promise.resolve(null); return F.getDoc(F.doc(db, "users", u.uid, "appdata", String(appId))).then(function (s) { return s.exists() ? s.data().data : null; }); };
   api.listAppData = function () { var u = auth.currentUser; if (!u) return Promise.resolve([]); return F.getDocs(F.collection(db, "users", u.uid, "appdata")).then(function (s) { var a = []; s.forEach(function (x) { a.push({ id: x.id, data: x.data().data, updatedAt: x.data().updatedAt }); }); return a; }); };
-  api.deleteAppData = function (appId) { var u = auth.currentUser; return F.deleteDoc(F.doc(db, "users", u.uid, "appdata", String(appId))); };
   api.listComments = function (slug) {
     return F.getDocs(F.query(F.collection(db, "comments"), F.where("slug", "==", slug))).then(function (s) { var a = []; s.forEach(function (x) { var v = x.data(); v.id = x.id; a.push(v); }); a.sort(function (x, y) { return ts(x.createdAt) - ts(y.createdAt); }); return a; });
   };
@@ -331,12 +330,242 @@
       });
     });
   }
+  /* ---------- saved app data: cards (View / Edit / Download, no delete) ---------- */
+  var APP_NAMES = {
+    "build-cv": ["CV Builder", "সিভি বিল্ডার"], "cv": ["CV Builder", "সিভি বিল্ডার"],
+    "cover-letter": ["Cover Letter Builder", "কভার লেটার বিল্ডার"], "resignation-letter": ["Resignation Letter", "পদত্যাগপত্র"],
+    "achievement-card": ["Achievement Card", "অর্জনের কার্ড"], "linkedin-helper": ["LinkedIn Helper", "LinkedIn সহায়ক"],
+    "bdjobs-helper": ["Bdjobs Helper", "Bdjobs সহায়ক"], "interview-prep": ["Interview Practice Cards", "ইন্টারভিউ প্র্যাকটিস কার্ড"],
+    "job-tracker": ["Job Application Tracker", "আবেদন ট্র্যাকার"], "invoice-maker": ["Invoice Maker", "ইনভয়েস মেকার"],
+    "quotation-maker": ["Quotation Maker", "কোটেশন মেকার"], "money-receipt": ["Money Receipt", "মানি রিসিপ্ট"],
+    "delivery-challan": ["Delivery Challan", "ডেলিভারি চালান"], "business-card": ["Business Card Maker", "ভিজিটিং কার্ড মেকার"],
+    "letterhead": ["Letterhead Maker", "লেটারহেড মেকার"]
+  };
+  /* Per-tool section maps: {id, en, bn} + one of arr / paths / checks / fn / status.
+     arr: array section (count = items). paths: filled if any path has a value.
+     checks: checklist object — only boolean keys count (n of total). */
+  var SECTION_MAPS = {
+    "build-cv": [
+      { id: "personal", en: "Your details", bn: "আপনার তথ্য", paths: ["p.name", "p.title", "p.email", "p.phone", "p.city", "p.link"] },
+      { id: "summary", en: "Professional Summary", bn: "পেশাগত সারসংক্ষেপ", paths: ["summary"] },
+      { id: "exp", en: "Work Experience", bn: "কাজের অভিজ্ঞতা", arr: "exp" },
+      { id: "edu", en: "Education", bn: "শিক্ষাগত যোগ্যতা", arr: "edu" },
+      { id: "skills", en: "Skills", bn: "দক্ষতা", arr: "skillGroups" },
+      { id: "langs", en: "Languages", bn: "ভাষা", arr: "langs" },
+      { id: "certs", en: "Certificates", bn: "সনদ", arr: "certs" },
+      { id: "projects", en: "Projects", bn: "প্রজেক্ট", arr: "projects" },
+      { id: "interests", en: "Interests", bn: "আগ্রহ", arr: "interests" },
+      { id: "orgs", en: "Organisations", bn: "সংগঠন", arr: "orgs" },
+      { id: "refs", en: "References", bn: "রেফারেন্স", arr: "refs" }
+    ],
+    "cover-letter": [
+      { id: "sender", en: "Your details", bn: "আপনার তথ্য", paths: ["sender.name", "sender.title", "sender.email", "sender.phone", "sender.city", "sender.link"] },
+      { id: "date", en: "Date", bn: "তারিখ", paths: ["date"] },
+      { id: "recipient", en: "Recipient", bn: "প্রাপক", paths: ["recipient.name", "recipient.title", "recipient.company", "recipient.address"] },
+      { id: "job", en: "Job you are applying for", bn: "যে চাকরিতে আবেদন", paths: ["job.title", "job.ref", "job.source"] },
+      { id: "body", en: "Letter body", bn: "চিঠির মূল অংশ", paths: ["opening", "body1", "body2", "closing"] },
+      { id: "signoff", en: "Sign-off", bn: "সমাপনী", paths: ["signName"] },
+      { id: "encl", en: "Enclosures", bn: "সংযুক্তি", paths: ["enclNote"] }
+    ],
+    "resignation-letter": [
+      { id: "sender", en: "Your details", bn: "আপনার তথ্য", paths: ["sender.name", "sender.title", "sender.dept", "sender.empId", "sender.email", "sender.phone"] },
+      { id: "date", en: "Date", bn: "তারিখ", paths: ["date"] },
+      { id: "recipient", en: "Recipient", bn: "প্রাপক", paths: ["recipient.name", "recipient.title", "recipient.company", "recipient.address"] },
+      { id: "subject", en: "Subject", bn: "বিষয়", paths: ["subject"] },
+      { id: "details", en: "Notice period", bn: "নোটিশের মেয়াদ", paths: ["notice", "customDate"] },
+      { id: "reason", en: "Reason", bn: "কারণ", fn: "resignReason" },
+      { id: "handover", en: "Handover", bn: "হস্তান্তর", paths: ["handover.to", "handover.tasks"] },
+      { id: "gratitude", en: "Thank you", bn: "ধন্যবাদ", paths: ["gratitude"] },
+      { id: "request", en: "Requests", bn: "অনুরোধ", fn: "resignRequest" },
+      { id: "signoff", en: "Sign-off", bn: "সমাপনী", paths: ["sigName"] }
+    ],
+    "achievement-card": [
+      { id: "person", en: "Person", bn: "ব্যক্তি", paths: ["person.name", "person.title", "person.company"] },
+      { id: "achievement", en: "Achievement", bn: "অর্জন", paths: ["achievement.title"] },
+      { id: "details", en: "Details", bn: "বিস্তারিত", paths: ["details.desc", "details.stat"] },
+      { id: "organisation", en: "Organisation", bn: "প্রতিষ্ঠান", paths: ["organisation.name", "organisation.location"] },
+      { id: "quote", en: "Quote", bn: "উক্তি", paths: ["quote.text"] },
+      { id: "branding", en: "Branding", bn: "ব্র্যান্ডিং", checks: "branding" }
+    ],
+    "linkedin-helper": [
+      { id: "headline", en: "Headline", bn: "হেডলাইন", paths: ["headline", "name", "title", "company"] },
+      { id: "about", en: "About", bn: "About", paths: ["about"] },
+      { id: "post", en: "Post styler", bn: "পোস্ট সাজান", paths: ["post", "hashtags"] },
+      { id: "review", en: "Profile review", bn: "প্রোফাইল যাচাই", checks: "review" }
+    ],
+    "bdjobs-helper": [
+      { id: "profile", en: "Profile strength", bn: "প্রোফাইলের শক্তি", checks: "profile" },
+      { id: "note", en: "Application note", bn: "আবেদনের নোট", paths: ["note.name", "note.jobTitle", "note.company", "note.phone", "note.achievement", "note.text"] },
+      { id: "interview", en: "Interview checklist", bn: "ইন্টারভিউ চেকলিস্ট", checks: "interview" }
+    ],
+    "invoice-maker": [
+      { id: "seller", en: "Seller (your business)", bn: "বিক্রেতা (আপনার ব্যবসা)", paths: ["seller.name", "seller.address", "seller.phone", "seller.email", "seller.bin"] },
+      { id: "buyer", en: "Buyer (customer)", bn: "ক্রেতা", paths: ["buyer.name", "buyer.address", "buyer.phone"] },
+      { id: "items", en: "Line items", bn: "আইটেম", arr: "items", unit: ["item", "items"] },
+      { id: "totals", en: "Discount & VAT", bn: "ছাড় ও ভ্যাট", paths: ["discVal", "vatMode"] },
+      { id: "payment", en: "Invoice no., dates & payment", bn: "চালান নম্বর, তারিখ ও পেমেন্ট", paths: ["invNo", "date", "due"] },
+      { id: "notes", en: "Notes & signature", bn: "নোট ও স্বাক্ষর", paths: ["notes", "payDetails", "signName"] }
+    ],
+    "quotation-maker": [
+      { id: "seller", en: "Seller", bn: "বিক্রেতা", paths: ["seller.name", "seller.address", "seller.phone", "seller.email"] },
+      { id: "buyer", en: "Buyer", bn: "ক্রেতা", paths: ["buyer.name", "buyer.company", "buyer.address", "buyer.phone", "buyer.email"] },
+      { id: "items", en: "Line items", bn: "আইটেম", arr: "items", unit: ["item", "items"] },
+      { id: "totals", en: "Discount & VAT", bn: "ছাড় ও ভ্যাট", fn: "quotTotals" },
+      { id: "validity", en: "Validity", bn: "মেয়াদ", paths: ["validDays", "validUntil"] },
+      { id: "terms", en: "Terms & conditions", bn: "শর্তাবলি", paths: ["terms"] },
+      { id: "signature", en: "Signature", bn: "স্বাক্ষর", paths: ["sign.name", "sign.title"] }
+    ],
+    "money-receipt": [
+      { id: "payer", en: "Received from", bn: "যার কাছ থেকে পাওয়া গেছে", paths: ["payer.name", "payer.address", "payer.phone"] },
+      { id: "amount", en: "Amount", bn: "টাকার পরিমাণ", paths: ["amount"] },
+      { id: "method", en: "Payment method", bn: "পেমেন্টের মাধ্যম", paths: ["method", "ref"] },
+      { id: "purpose", en: "Purpose", bn: "উদ্দেশ্য", paths: ["purpose"] },
+      { id: "meta", en: "Receipt no. & date", bn: "রসিদ নম্বর ও তারিখ", paths: ["receiptNo", "date"] },
+      { id: "sign", en: "Received by", bn: "গ্রহণকারী", paths: ["sign.business", "sign.name", "sign.address", "sign.phone"] }
+    ],
+    "delivery-challan": [
+      { id: "from", en: "From (sender)", bn: "প্রেরক", paths: ["from.name", "from.address", "from.phone"] },
+      { id: "to", en: "To (receiver)", bn: "প্রাপক", paths: ["to.name", "to.address", "to.phone"] },
+      { id: "items", en: "Line items", bn: "পণ্যের তালিকা", arr: "items", unit: ["item", "items"] },
+      { id: "transport", en: "Transport", bn: "পরিবহন", paths: ["transport.vehicle", "transport.driver", "transport.driverPhone", "transport.ref"] },
+      { id: "meta", en: "Challan no. & date", bn: "চালান নম্বর ও তারিখ", paths: ["challanNo", "date"] }
+    ],
+    "business-card": [
+      { id: "person", en: "Person", bn: "ব্যক্তি", paths: ["person.name", "person.title", "person.company", "person.tagline"] },
+      { id: "contact", en: "Contact", bn: "যোগাযোগ", paths: ["contact.phone", "contact.email", "contact.website", "contact.address"] },
+      { id: "design", en: "Design", bn: "ডিজাইন", checks: "design" }
+    ],
+    "letterhead": [
+      { id: "business", en: "Business", bn: "ব্যবসা", paths: ["business.name", "business.tagline", "business.reg"] },
+      { id: "contact", en: "Contact", bn: "যোগাযোগ", paths: ["contact.phone", "contact.email", "contact.website", "contact.address"] },
+      { id: "design", en: "Design", bn: "ডিজাইন", checks: "design" },
+      { id: "letter", en: "Sample letter", bn: "নমুনা চিঠি", paths: ["letter.recipient", "letter.subject", "letter.body1", "letter.body2", "letter.signName"] },
+      { id: "branding", en: "Branding", bn: "ব্র্যান্ডিং", checks: "branding" }
+    ],
+    "interview-prep": [
+      { id: "practice", en: "Practice cards", bn: "প্র্যাকটিস কার্ড", fn: "deck", unit: ["card", "cards"] },
+      { id: "practice", en: "Marked", bn: "চিহ্নিত", fn: "marks", unit: ["card", "cards"] },
+      { id: "practice", en: "Notes", bn: "নোট", fn: "notes", unit: ["note", "notes"] }
+    ],
+    "job-tracker": [
+      { id: "apps", en: "Applications", bn: "আবেদন", arr: "apps", unit: ["application", "applications"] },
+      { id: "apps", en: "Applied", bn: "আবেদন করা", status: "applied", unit: ["application", "applications"] },
+      { id: "apps", en: "Screening", bn: "স্ক্রিনিং", status: "screening", unit: ["application", "applications"] },
+      { id: "apps", en: "Interview", bn: "ইন্টারভিউ", status: "interview", unit: ["application", "applications"] },
+      { id: "apps", en: "Offer", bn: "অফার", status: "offer", unit: ["application", "applications"] },
+      { id: "apps", en: "Rejected", bn: "বাতিল", status: "rejected", unit: ["application", "applications"] },
+      { id: "apps", en: "Withdrawn", bn: "তুলে নেওয়া", status: "withdrawn", unit: ["application", "applications"] }
+    ]
+  };
+  var SEC_FN = {
+    marks: function (d) { var o = d.marks || {}, n = 0; Object.keys(o).forEach(function (k) { if (o[k]) n++; }); return { n: n, total: null, unit: ["card", "cards"] }; },
+    notes: function (d) { var o = d.notes || {}, n = 0; Object.keys(o).forEach(function (k) { if (o[k]) n++; }); return { n: n, total: null, unit: ["note", "notes"] }; },
+    deck: function (d) { return { n: Array.isArray(d.order) ? d.order.length : 0, total: null, unit: ["card", "cards"] }; },
+    resignReason: function (d) { var f = (d.reason && d.reason !== "none") || (d.reasonText || "").trim() !== ""; return { n: f ? 1 : 0, total: 1 }; },
+    resignRequest: function (d) { var f = d.waiver === true || (d.reqNote || "").trim() !== ""; return { n: f ? 1 : 0, total: 1 }; },
+    quotTotals: function (d) { var f = (typeof d.discount === "number" && d.discount > 0) || (d.vatMode && d.vatMode !== "0"); return { n: f ? 1 : 0, total: 1 }; }
+  };
+  /* Key facts shown in the View modal: {en, bn, paths} (first non-empty wins) or {en, bn, spec} (a section-like count). */
+  var SUMMARY_MAPS = {
+    "build-cv": [{ en: "Name", bn: "নাম", paths: ["p.name"] }, { en: "Professional Title", bn: "প্রফেশনাল টাইটেল", paths: ["p.title"] }, { en: "Contact", bn: "যোগাযোগ", paths: ["p.email", "p.phone", "p.city"] }],
+    "cover-letter": [{ en: "Sender", bn: "প্রেরক", paths: ["sender.name"] }, { en: "Job", bn: "চাকরি", paths: ["job.title"] }, { en: "Recipient", bn: "প্রাপক", paths: ["recipient.company", "recipient.name"] }],
+    "resignation-letter": [{ en: "Sender", bn: "প্রেরক", paths: ["sender.name"] }, { en: "Company", bn: "কোম্পানি", paths: ["recipient.company"] }, { en: "Subject", bn: "বিষয়", paths: ["subject"] }],
+    "achievement-card": [{ en: "Person", bn: "ব্যক্তি", paths: ["person.name"] }, { en: "Achievement", bn: "অর্জন", paths: ["achievement.title"] }, { en: "Organisation", bn: "প্রতিষ্ঠান", paths: ["organisation.name"] }],
+    "linkedin-helper": [{ en: "Name", bn: "নাম", paths: ["name"] }, { en: "Title", bn: "পদবি", paths: ["title"] }, { en: "Headline", bn: "হেডলাইন", paths: ["headline"] }],
+    "bdjobs-helper": [{ en: "Name", bn: "নাম", paths: ["note.name"] }, { en: "Job", bn: "চাকরি", paths: ["note.jobTitle"] }, { en: "Company", bn: "কোম্পানি", paths: ["note.company"] }],
+    "interview-prep": [{ en: "Practice cards", bn: "প্র্যাকটিস কার্ড", spec: { fn: "deck" } }, { en: "Marked", bn: "চিহ্নিত", spec: { fn: "marks" } }, { en: "Notes", bn: "নোট", spec: { fn: "notes" } }],
+    "job-tracker": [{ en: "Applications", bn: "আবেদন", spec: { arr: "apps", unit: ["application", "applications"] } }, { en: "Interview", bn: "ইন্টারভিউ", spec: { status: "interview", unit: ["application", "applications"] } }, { en: "Offer", bn: "অফার", spec: { status: "offer", unit: ["application", "applications"] } }],
+    "invoice-maker": [{ en: "Seller", bn: "বিক্রেতা", paths: ["seller.name"] }, { en: "Invoice no.", bn: "চালান নম্বর", paths: ["invNo"] }, { en: "Buyer", bn: "ক্রেতা", paths: ["buyer.name"] }, { en: "Items", bn: "আইটেম", spec: { arr: "items", unit: ["item", "items"] } }],
+    "quotation-maker": [{ en: "Seller", bn: "বিক্রেতা", paths: ["seller.name"] }, { en: "Quotation no.", bn: "কোটেশন নম্বর", paths: ["quoteNo"] }, { en: "Buyer", bn: "ক্রেতা", paths: ["buyer.name"] }, { en: "Items", bn: "আইটেম", spec: { arr: "items", unit: ["item", "items"] } }],
+    "money-receipt": [{ en: "Received from", bn: "যার কাছ থেকে পাওয়া গেছে", paths: ["payer.name"] }, { en: "Amount", bn: "টাকার পরিমাণ", paths: ["amount"] }, { en: "Purpose", bn: "উদ্দেশ্য", paths: ["purpose"] }, { en: "Receipt no.", bn: "রসিদ নম্বর", paths: ["receiptNo"] }],
+    "delivery-challan": [{ en: "From", bn: "প্রেরক", paths: ["from.name"] }, { en: "To", bn: "প্রাপক", paths: ["to.name"] }, { en: "Challan no.", bn: "চালান নম্বর", paths: ["challanNo"] }, { en: "Items", bn: "আইটেম", spec: { arr: "items", unit: ["item", "items"] } }],
+    "business-card": [{ en: "Name", bn: "নাম", paths: ["person.name"] }, { en: "Title", bn: "পদবি", paths: ["person.title"] }, { en: "Company", bn: "কোম্পানি", paths: ["person.company"] }],
+    "letterhead": [{ en: "Business", bn: "ব্যবসা", paths: ["business.name"] }, { en: "Contact", bn: "যোগাযোগ", paths: ["contact.phone", "contact.email"] }, { en: "Subject", bn: "বিষয়", paths: ["letter.subject"] }]
+  };
+  function getPath(d, p) { var cur = d, parts = String(p).split("."); for (var i = 0; i < parts.length; i++) { if (cur == null || typeof cur !== "object") return undefined; cur = cur[parts[i]]; } return cur; }
+  function hasVal(v) { if (v == null) return false; if (typeof v === "string") return v.trim() !== ""; if (typeof v === "number") return v !== 0; if (typeof v === "boolean") return v === true; return true; }
+  function secCount(d, s) {
+    if (s.arr) { var a = getPath(d, s.arr); return { n: Array.isArray(a) ? a.length : 0, total: null, unit: s.unit || ["entry", "entries"] }; }
+    if (s.paths) { var f = false; for (var i = 0; i < s.paths.length; i++) if (hasVal(getPath(d, s.paths[i]))) { f = true; break; } return { n: f ? 1 : 0, total: 1 }; }
+    if (s.checks) { var o = getPath(d, s.checks) || {}, keys = Object.keys(o).filter(function (k) { return typeof o[k] === "boolean"; }); var n = keys.filter(function (k) { return o[k] === true; }).length; return { n: n, total: keys.length }; }
+    if (s.status) { var apps = Array.isArray(d.apps) ? d.apps : []; var n2 = apps.filter(function (x) { return x && x.status === s.status; }).length; return { n: n2, total: null, unit: s.unit || ["application", "applications"] }; }
+    if (s.fn && SEC_FN[s.fn]) return SEC_FN[s.fn](d);
+    return { n: 0, total: null };
+  }
+  function secLabel(c) {
+    if (c.total != null && c.total > 1) return c.n + " / " + c.total;
+    if (c.total === 1) return c.n ? L("Done", "শেষ") : L("Empty", "খালি");
+    if (c.n === 0) return L("Empty", "খালি");
+    var u = c.unit || ["entry", "entries"];
+    return c.n + " " + L(c.n === 1 ? u[0] : u[1], "টি");
+  }
+  function appName(id) { var n = APP_NAMES[id]; return n || [id, id]; }
+  function appPage(id) { return id === "cv" ? "build-cv" : id; }
+  function fileName(appId, updatedAt) { var t = ts(updatedAt); var ds = t ? new Date(t).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10); return appId + "-" + ds + ".json"; }
+  function updatedLine(updatedAt) { var dt = fmtDate(updatedAt); return dt ? L("Updated ", "আপডেট ") + dt : ""; }
+  function sectionRows(appId, data) {
+    var map = SECTION_MAPS[appId]; if (!map) return "";
+    var page = appPage(appId);
+    return map.map(function (s) {
+      var c = secCount(data || {}, s);
+      return '<a class="ac-sec" href="../apps/' + page + '.html?section=' + s.id + '"><span>' + esc(L(s.en, s.bn)) + "</span><b>" + esc(secLabel(c)) + "</b></a>";
+    }).join("");
+  }
+  function summaryLines(appId, data) {
+    var list = SUMMARY_MAPS[appId]; if (!list) return "";
+    var out = "";
+    list.forEach(function (it) {
+      var v = "";
+      if (it.paths) { for (var i = 0; i < it.paths.length; i++) { var x = getPath(data, it.paths[i]); if (hasVal(x)) { v = String(x); break; } } }
+      else if (it.spec) { v = secLabel(secCount(data, it.spec)); }
+      if (v) { if (v.length > 90) v = v.slice(0, 90) + "…"; out += '<div><span>' + esc(L(it.en, it.bn)) + "</span><b>" + esc(v) + "</b></div>"; }
+    });
+    return out;
+  }
+  function appCard(x) {
+    var id = x.id, data = x.data || {}, nm = appName(id), page = appPage(id);
+    var map = SECTION_MAPS[id] || [];
+    var filled = 0; map.forEach(function (s) { if (secCount(data, s).n > 0) filled++; });
+    var secs = sectionRows(id, data);
+    return '<article class="ac-card"><div class="ac-card-h"><div><b>' + esc(L(nm[0], nm[1])) + "</b><span class=\"muted\">" + esc(updatedLine(x.updatedAt)) + "</span></div>" +
+      (map.length ? '<span class="ac-card-n">' + esc(L(filled + " of " + map.length + " sections filled", "পূরণ হয়েছে " + filled + " / " + map.length)) + "</span>" : "") + "</div>" +
+      (secs ? '<div class="ac-card-secs">' + secs + "</div>" : "") +
+      '<div class="ac-card-act"><button type="button" class="btn btn-ghost btn-sm" data-dview="' + esc(id) + '">' + L("View", "দেখুন") + "</button>" +
+      '<a class="btn btn-ghost btn-sm" href="../apps/' + page + '.html">' + L("Edit", "সম্পাদনা") + "</a>" +
+      '<button type="button" class="btn btn-ghost btn-sm" data-ddl="' + esc(id) + '">' + L("Download", "ডাউনলোড") + "</button></div></article>";
+  }
+  var viewEl = null;
+  function closeView() { if (viewEl) { viewEl.hidden = true; d.body.classList.remove("auth-open"); } }
+  function viewData(appId, data, updatedAt) {
+    data = data || {};
+    var nm = appName(appId);
+    var facts = summaryLines(appId, data);
+    var secs = sectionRows(appId, data);
+    if (!viewEl) {
+      viewEl = d.createElement("div");
+      viewEl.className = "ac-view"; viewEl.id = "ac-view"; viewEl.hidden = true;
+      viewEl.innerHTML = '<div class="ac-view-box" role="dialog" aria-modal="true"><div class="ac-view-h"><h3 id="ac-view-t"></h3><button type="button" class="ac-view-x" data-ac-close aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div><div class="ac-view-b" id="ac-view-b"></div><div class="ac-view-act"><a class="btn btn-primary btn-sm" id="ac-view-edit" href="#">' + L("Edit", "সম্পাদনা") + '</a><button type="button" class="btn btn-ghost btn-sm" id="ac-view-dl">' + L("Download", "ডাউনলোড") + '</button><button type="button" class="btn btn-ghost btn-sm" data-ac-close>' + L("Close", "বন্ধ করুন") + "</button></div></div>";
+      d.body.appendChild(viewEl);
+      viewEl.addEventListener("click", function (e) { if (e.target === viewEl || (e.target.closest && e.target.closest("[data-ac-close]"))) closeView(); });
+      d.addEventListener("keydown", function (e) { if (e.key === "Escape" && viewEl && !viewEl.hidden) closeView(); });
+    }
+    d.getElementById("ac-view-t").textContent = L(nm[0], nm[1]);
+    d.getElementById("ac-view-edit").href = "../apps/" + appPage(appId) + ".html";
+    d.getElementById("ac-view-dl").onclick = function () { download(fileName(appId, updatedAt), data); };
+    d.getElementById("ac-view-b").innerHTML = '<p class="muted">' + esc(updatedLine(updatedAt)) + "</p>" +
+      (facts ? '<div class="ac-view-facts">' + facts + "</div>" : "") +
+      (secs ? '<div class="ac-view-secs">' + secs + "</div>" : "");
+    viewEl.hidden = false; d.body.classList.add("auth-open");
+  }
   function loadLists() {
     api.listIdeas().then(renderIdeas, function () {});
     api.listAppData().then(function (a) {
       $("#st-data").textContent = a.length; var box = $("#ac-data");
-      box.innerHTML = a.length ? a.map(function (x) { var isCv = x.id === "cv", nm = isCv ? L("CV Builder", "সিভি বিল্ডার") + (x.data && x.data.p && x.data.p.name ? " · " + x.data.p.name : "") : x.id; return '<div class="ac-row"><div><b>' + esc(nm) + '</b><span class="muted">' + esc(fmtDate(x.updatedAt)) + '</span></div><button type="button" class="au-link" data-ddel="' + esc(x.id) + '">' + L("Delete", "ডিলিট") + '</button></div>'; }).join("") : '<div class="empty-state small"><b>' + L("Nothing saved yet", "এখনো কিছু সেভ নেই") + '</b><span>' + L("Data from the upcoming tools will be kept here.", "আসন্ন টুলগুলোর ডেটা এখানে থাকবে।") + '</span></div>';
-      box.querySelectorAll("[data-ddel]").forEach(function (b) { b.onclick = function () { api.deleteAppData(b.dataset.ddel).then(loadLists); }; });
+      if (!a.length) { box.innerHTML = '<div class="empty-state small"><b>' + L("Nothing saved yet", "এখনো কিছু সেভ নেই") + '</b><span>' + L("Data from your tools will be kept here.", "আপনার টুলগুলোর ডেটা এখানে থাকবে।") + "</span></div>"; return; }
+      a.sort(function (x, y) { return ts(y.updatedAt) - ts(x.updatedAt); });
+      box.innerHTML = a.map(appCard).join("");
+      box.querySelectorAll("[data-dview]").forEach(function (b) { b.onclick = function () { var x = null; a.forEach(function (it) { if (it.id === b.getAttribute("data-dview")) x = it; }); if (x) viewData(x.id, x.data, x.updatedAt); }; });
+      box.querySelectorAll("[data-ddl]").forEach(function (b) { b.onclick = function () { var x = null; a.forEach(function (it) { if (it.id === b.getAttribute("data-ddl")) x = it; }); if (x) download(fileName(x.id, x.updatedAt), x.data || {}); }; });
     }, function () {});
     api.myComments().then(function (a) {
       $("#st-comments").textContent = a.length; var box = $("#ac-comments");

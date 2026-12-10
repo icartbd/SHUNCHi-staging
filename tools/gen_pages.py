@@ -665,7 +665,8 @@ for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
     _id = os.path.splitext(os.path.basename(_f))[0]
     _meta, _, _body = open(_f, encoding="utf-8").read().partition("\n---\n")
     _m = dict(l.split(": ", 1) for l in _meta.strip().splitlines() if ": " in l)
-    _extra = f'<link rel="stylesheet" href="../assets/tools/{_m["css"]}?v={_ver("css", _m["css"])}">' if _m.get("css") else ""
+    _extra = f'<link rel="stylesheet" href="../assets/tools/chrome.css?v={_ver("css", "chrome.css")}">'
+    if _m.get("css"): _extra += f'<link rel="stylesheet" href="../assets/tools/{_m["css"]}?v={_ver("css", _m["css"])}">'
     _tool = next((t for t in TOOLS if t["id"] == _id), None)
     _live = bool(_tool and _tool["s"] == "live")
     _ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": (_tool or {}).get("t", _id), "url": f"{DOMAIN}/apps/{_id}.html",
@@ -673,7 +674,7 @@ for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BDT"}}, crumbs_ld([("Home", ""), ("More Apps", "apps/"), ((_tool or {}).get("t", _id), f"apps/{_id}.html")])]
     _page = (head("../", _m["title"], _m["desc"], f"apps/{_id}.html", extra=_extra, ld=_ld,
                   robots="index,follow,max-image-preview:large" if _live else "noindex,follow") + header("../", "apps") + _body + footer("../") +
-             '<script src="../assets/site.js?v=32"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v={_ver("js", _m["js"])}" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
+             '<script src="../assets/site.js?v=32"></script>\n' + f'<script src="../assets/tools/chrome.js?v={_ver("js", "chrome.js")}" defer></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v={_ver("js", _m["js"])}" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
     write(f"apps/{_id}.html", _page)
     if _live: reg(f"apps/{_id}.html", "0.8", "monthly")
 
@@ -831,7 +832,7 @@ acc = head("../", "My account | SHUNCHi", "Your SHUNCHi profile, ideas and saved
         </section>
 
         <section class="ac-pane" data-pane="data" hidden>
-          <div class="acct-card"><h2><span class="en">Saved data from tools</span><span class="bn">টুলের সেভ করা ডেটা</span></h2><p class="muted"><span class="en">Data your future tools keep for you, so you can pick up where you left off.</span><span class="bn">আসন্ন টুলগুলো আপনার জন্য যা সেভ রাখবে, যাতে পরে আবার চালিয়ে নিতে পারেন।</span></p><div id="ac-data"></div></div>
+          <div class="acct-card"><h2><span class="en">Saved data from tools</span><span class="bn">টুলের সেভ করা ডেটা</span></h2><p class="muted"><span class="en">Data your tools keep for you, so you can pick up where you left off.</span><span class="bn">আপনার টুলগুলো আপনার জন্য যা সেভ রাখে, যাতে পরে আবার চালিয়ে নিতে পারেন।</span></p><div id="ac-data"></div></div>
         </section>
 
         <section class="ac-pane" data-pane="comments" hidden>

@@ -222,9 +222,8 @@
   var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), barEl = $("#cvb-bar");
 
   function renderTabs() {
-    stepsEl.classList.add("cvb-tabs2");
     stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + "><i>" + (i + 1) + "</i>" + bi(t.en, t.bn) + "</button>";
+      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
     }).join("");
     var done = doneCount();
     if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
@@ -257,6 +256,7 @@
     return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
       '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
       '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
+      '<div class="cvb-ov-prog"><i style="width:' + Math.round(100 * done / SECTIONS.length) + '%"></i></div>' +
       '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
       '<div class="cvb-ov-stat"><b>' + words + "</b><span>" + bi("Summary words", "সারসংক্ষেপে শব্দ") + "</span></div>" +
       '<div class="cvb-ov-stat"><b>' + totalEntries() + "</b><span>" + bi("Total entries", "মোট এন্ট্রি") + "</span></div></div>" +
@@ -264,14 +264,24 @@
       '<div class="cvb-ov-list">' + rows + "</div>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
-      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<p class="cvb-priv">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- content tab */
+  function profileCard() {
+    var p = state.p, nm = (p.name || "").trim(), ttl = (p.title || "").trim();
+    var contact = [p.email, p.phone, p.city].filter(Boolean).join(" · ");
+    var initials = nm ? nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase() : "";
+    return '<div class="cvb-profile"><div class="cvb-profile-img">' + (p.photo ? '<img alt="" src="' + esc(p.photo) + '">' : esc(initials || "👤")) + '</div>' +
+      '<div class="cvb-profile-t"><b>' + esc(nm || L("Your name", "আপনার নাম")) + "</b><span>" + esc(ttl || L("Add your professional title", "আপনার প্রফেশনাল টাইটেল যোগ করুন")) + "</span>" +
+      (contact ? "<span>" + esc(contact) + "</span>" : "") + '</div>' +
+      '<button type="button" class="cvb-profile-edit" data-act="open" data-sec="personal">' + L("Edit", "সম্পাদনা") + "</button></div>";
+  }
   function contentPane() {
-    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it, then tap an entry to edit it. Drag entries to reorder them.", "সেকশন খুলতে ট্যাপ করুন, তারপর এন্ট্রিতে ট্যাপ করে সম্পাদনা করুন। সাজাতে এন্ট্রি টেনে সরান।") + "</p>";
+    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it, then tap an entry to edit it. Drag entries to reorder them.", "সেকশন খুলতে ট্যাপ করুন, তারপর এন্ট্রিতে ট্যাপ করে সম্পাদনা করুন। সাজাতে এন্ট্রি টেনে সরান।") + "</p>" + profileCard();
     SECTIONS.forEach(function (sd) {
       var open = focusSec === sd.id || !collapsed[sd.id];
       var n = secCount(sd.id), hidden = state.secShow[sd.id] === false;
@@ -297,29 +307,73 @@
       out += '<div class="cvb-row' + (e.show === false ? " off" : "") + '" draggable="true" data-key="' + sd.key + '" data-i="' + i + '" data-sec="' + id + '">' +
         '<span class="cvb-grip" title="' + L("Drag to reorder", "টেনে সাজান") + '">⋮⋮</span>' +
         '<span class="cvb-row-t">' + esc(rowTitle(id, e)) + "</span>" +
-        '<button type="button" class="cvb-eye' + (e.show === false ? " off" : "") + '" data-act="eye" data-key="' + sd.key + '" data-i="' + i + '" aria-label="' + L("Show or hide", "দেখান বা লুকান") + '">' + (e.show === false ? "⊘" : "◉") + "</button>" +
-        '<button type="button" class="cvb-ic" data-act="up" data-key="' + sd.key + '" data-i="' + i + '" aria-label="' + L("Move up", "উপরে নিন") + '"' + (i === 0 ? " disabled" : "") + ">↑</button>" +
-        '<button type="button" class="cvb-ic" data-act="down" data-key="' + sd.key + '" data-i="' + i + '" aria-label="' + L("Move down", "নিচে নিন") + '"' + (i === arr.length - 1 ? " disabled" : "") + ">↓</button></div>";
+        '<button type="button" class="cvb-eye' + (e.show === false ? " off" : "") + '" data-act="eye" data-key="' + sd.key + '" data-i="' + i + '" aria-label="' + L("Show or hide", "দেখান বা লুকান") + '">' + (e.show === false ? "⊘" : "◉") + "</button></div>";
     });
     var addLabel = { exp: ["Add a job", "চাকরি যোগ করুন"], edu: ["Add education", "শিক্ষা যোগ করুন"], skills: ["Add a skill group", "দক্ষতার গ্রুপ যোগ করুন"], langs: ["Add a language", "ভাষা যোগ করুন"], certs: ["Add a certificate", "সনদ যোগ করুন"], projects: ["Add a project", "প্রজেক্ট যোগ করুন"], interests: ["Add an interest", "আগ্রহ যোগ করুন"], orgs: ["Add an organisation", "সংগঠন যোগ করুন"], refs: ["Add a reference", "রেফারেন্স যোগ করুন"] }[id];
     return out + '<button type="button" class="cvb-add" data-act="add" data-key="' + sd.key + '" data-sec="' + id + '">+ ' + L(addLabel[0], addLabel[1]) + "</button>";
   }
 
   /* ---------------------------------------------------------------- customize tab */
+  /* Real A4-ratio template miniature: the tool's own sheet renderer at
+     small scale, sample content in the user's current colour/font.
+     Falls back to the abstract thumb() if the render fails. */
+  function miniFor(t) {
+    try {
+      var x = SAMPLE_VIEW(); x.tpl = t.id;
+      var h = buildCV(clean(x), false).replace(/ id="[^"]*"/g, "");
+      return '<span class="cvb-mini"><span class="cvb-mini-in">' + h + "</span></span>";
+    } catch (e) { return thumb(t.id); }
+  }
+  function tplName() {
+    for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === state.tpl) return bi(TEMPLATES[i].en, TEMPLATES[i].bn);
+    return state.tpl;
+  }
+  function colorLabel() {
+    var c = (state.color || "").toUpperCase();
+    var n = window.SHChrome ? SHChrome.colorName(c, false) : c;
+    var nb = window.SHChrome ? SHChrome.colorName(c, true) : c;
+    var name = bi(n, nb);
+    return name === c ? c : name + " · " + c;
+  }
+  function sizeName() {
+    return { s: bi("Compact", "কমপ্যাক্ট"), m: bi("Standard", "স্ট্যান্ডার্ড"), l: bi("Large", "বড়") }[state.fs] || state.fs;
+  }
   function customizePane() {
     var tp = TEMPLATES.map(function (t) {
-      return '<button type="button" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + thumb(t.id) + bi(t.en, t.bn) + "</button>";
+      return '<button type="button" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
-    var sw = COLORS.map(function (c) { return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + c + '"></button>'; }).join("");
-    var fs = Object.keys(FONTS).map(function (k) { return '<button type="button" data-act="font" data-v="' + k + '" aria-pressed="' + (state.font === k) + '">' + bi(FONTS[k].en, FONTS[k].bn) + "</button>"; }).join("");
-    var sz = [["s", "S"], ["m", "M"], ["l", "L"]].map(function (x) { return '<button type="button" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    var swHtml;
+    if (window.SHChrome) {
+      swHtml = SHChrome.COLOR_GROUPS.map(function (g) {
+        return '<div class="cvb-sw-group"><span>' + bi(g.en, g.bn) + '</span><div class="cvb-sw-grid">' + g.colors.map(function (c) {
+          var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
+          return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '" title="' + esc(nm) + " · " + c + '"></button>';
+        }).join("") + "</div></div>";
+      }).join("");
+    } else {
+      swHtml = '<div class="cvb-sw-group"><div class="cvb-sw-grid">' + COLORS.map(function (c) {
+        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + c + '"></button>';
+      }).join("") + "</div></div>";
+    }
+    var recents = window.SHChrome ? SHChrome.recentColors() : [];
+    var extra = '<div class="cvb-sw-extra"><label class="cvb-sw-custom" title="' + esc(L("Pick any colour", "যেকোনো রং বেছে নিন")) + '">+<input type="color" id="cvb-color-custom" value="' + esc((state.color || "#1F62E8").toLowerCase()) + '" aria-label="' + esc(L("Custom colour", "নিজের রং")) + '"></label>' +
+      (recents.length ? '<span class="cvb-sw-recent"><span>' + L("Recent", "সাম্প্রতিক") + "</span>" + recents.map(function (c) {
+        var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
+        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '"></button>';
+      }).join("") + "</span>" : "") + "</div>";
+    var fs = Object.keys(FONTS).map(function (k) {
+      return '<button type="button" class="cvb-font-btn" data-act="font" data-v="' + k + '" aria-pressed="' + (state.font === k) + '" style="font-family:' + FONTS[k].css + '"><b>' + bi(FONTS[k].en, FONTS[k].bn) + "</b><small>The quick brown fox · বাংলা নমুনা</small></button>";
+    }).join("");
+    var sz = [["s", "Compact", "কমপ্যাক্ট", "12px"], ["m", "Standard", "স্ট্যান্ডার্ড", "13px"], ["l", "Large", "বড়", "14px"]].map(function (x) {
+      return '<button type="button" class="cvb-size-btn" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '"><b>' + bi(x[1], x[2]) + "</b><span>" + esc(L("Text size", "লেখার আকার")) + "</span><i style=\"font-size:" + x[3] + "\">Aa · " + esc(L("Sample text", "নমুনা লেখা")) + "</i></button>";
+    }).join("");
     var lg = [["en", "English"], ["bn", "বাংলা"]].map(function (x) { return '<button type="button" data-act="cvlang" data-v="' + x[0] + '" aria-pressed="' + (state.cvlang === x[0]) + '">' + x[1] + "</button>"; }).join("");
     return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your CV as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর সিভি PDF হিসেবে সেভ করুন।") + "</p>" +
       '<div class="cvb-grid">' +
-      '<div class="w2"><span class="cvb-lab" style="margin-top:0">' + bi("Template", "টেমপ্লেট") + '</span><div class="cvb-tpl">' + tp + "</div></div>" +
-      '<div class="w2"><span class="cvb-lab">' + bi("Colour", "রং") + '</span><div class="cvb-sw">' + sw + "</div></div>" +
-      '<div><span class="cvb-lab">' + bi("Font", "ফন্ট") + '</span><div class="cvb-seg" style="flex-wrap:wrap">' + fs + "</div></div>" +
-      '<div><span class="cvb-lab">' + bi("Text size", "লেখার আকার") + '</span><div class="cvb-seg">' + sz + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Template", "টেমপ্লেট") + '</b><span class="cvb-sec-val">' + tplName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Colour", "রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + "</div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Font", "ফন্ট") + '</b><span class="cvb-sec-val">' + bi(FONTS[state.font].en, FONTS[state.font].bn) + '</span></div><div class="cvb-font">' + fs + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Text size", "লেখার আকার") + '</b><span class="cvb-sec-val">' + sizeName() + '</span></div><div class="cvb-size">' + sz + "</div></div>" +
       '<div class="w2"><span class="cvb-lab">' + bi("Section headings in", "সেকশনের শিরোনাম") + '</span><div class="cvb-seg">' + lg + "</div></div>" +
       '<div class="w2"><div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>" +
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
@@ -327,7 +381,8 @@
       '<p class="cvb-lognote" id="cvb-lognote"></p>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
       '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. Your CV is plain text inside, so job portals can read it.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। সিভির লেখা সাধারণ টেক্সট হিসেবে থাকে, তাই জব পোর্টাল সহজে পড়তে পারে।") + "</div></div>" +
-      '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<button type="button" class="cvb-quiet w2" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
       '<p class="cvb-priv w2">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
   }
 
@@ -403,6 +458,11 @@
     orgs: { name: "", position: "", from: "", to: "", place: "", desc: "", link: "", show: true },
     refs: { name: "", job: "", org: "", email: "", phone: "", link: "", show: true }
   };
+  var shownExtra = {}; /* optional drawer fields revealed by "Add details" chips */
+  function optFld(path, en, bn, phEn, phBn, o) {
+    if (getp(path) || shownExtra[path]) return fld(path, en, bn, phEn, phBn, o);
+    return '<button type="button" class="cvb-addchip" data-act="showfield" data-f="' + path + '">+ ' + bi(en, bn) + "</button>";
+  }
   function drawerFields(secId, idx) {
     var sd = secDef(secId), k = sd.key ? sd.key + "." + idx + "." : "";
     if (secId === "personal") {
@@ -416,7 +476,7 @@
         fld("p.email", "Email", "ইমেইল", "name@example.com", "name@example.com", { type: "email" }) +
         fld("p.phone", "Phone", "ফোন", "01XXX-XXXXXX", "০১XXX-XXXXXX", { type: "tel", max: 40 }) +
         fld("p.city", "City / country", "শহর / দেশ", "Dhaka, Bangladesh", "ঢাকা, বাংলাদেশ") +
-        fld("p.link", "Website or LinkedIn (optional)", "ওয়েবসাইট বা LinkedIn (ঐচ্ছিক)", "linkedin.com/in/yourname", "linkedin.com/in/yourname");
+        optFld("p.link", "Website or LinkedIn (optional)", "ওয়েবসাইট বা LinkedIn (ঐচ্ছিক)", "linkedin.com/in/yourname", "linkedin.com/in/yourname");
     }
     if (secId === "summary") {
       return fld("summary", "Professional summary", "পেশাগত সারসংক্ষেপ", "Motivated accountant with 3 years of experience in …", "৩ বছরের অভিজ্ঞতাসম্পন্ন একজন পরিশ্রমী হিসাবরক্ষক …",
@@ -427,7 +487,7 @@
       var e = state.exp[idx];
       return fld(k + "role", "Job title", "পদবি", "Sales Executive", "সেলস এক্সিকিউটিভ", { w2: true, max: 100 }) +
         fld(k + "company", "Company", "প্রতিষ্ঠান", "ABC Trading Ltd.", "এবিসি ট্রেডিং লিমিটেড", {}) + fld(k + "place", "Place", "স্থান", "Dhaka", "ঢাকা", {}) +
-        fld(k + "link", "Employer link (optional)", "প্রতিষ্ঠানের লিংক (ঐচ্ছিক)", "company.com", "company.com", {}) +
+        optFld(k + "link", "Employer link (optional)", "প্রতিষ্ঠানের লিংক (ঐচ্ছিক)", "company.com", "company.com", {}) +
         fld(k + "from", "From", "শুরু", "01/2022", "০১/২০২২", { max: 30 }) +
         (e.current ? '<div class="cvb-f"><span>' + bi("To", "শেষ") + '</span><div class="cvb-chk">' + bi("Present", "বর্তমান") + "</div></div>" : fld(k + "to", "To", "শেষ", "12/2023", "১২/২০২৩", { max: 30 })) +
         '<label class="cvb-chk w2"><input type="checkbox" data-k="' + k + 'current"' + (e.current ? " checked" : "") + "> " + bi("I work here now", "এখনো এখানে কাজ করছি") + "</label>" +
@@ -437,7 +497,7 @@
     if (secId === "edu") {
       return fld(k + "degree", "Degree / course", "ডিগ্রি / কোর্স", "BBA in Marketing", "বিবিএ (মার্কেটিং)", { w2: true, max: 120 }) +
         fld(k + "school", "School / university", "প্রতিষ্ঠান", "National University", "জাতীয় বিশ্ববিদ্যালয়", {}) + fld(k + "place", "Place", "স্থান", "Dhaka", "ঢাকা", {}) +
-        fld(k + "link", "School link (optional)", "প্রতিষ্ঠানের লিংক (ঐচ্ছিক)", "university.edu", "university.edu", {}) +
+        optFld(k + "link", "School link (optional)", "প্রতিষ্ঠানের লিংক (ঐচ্ছিক)", "university.edu", "university.edu", {}) +
         fld(k + "from", "From", "শুরু", "2016", "২০১৬", { max: 30 }) + fld(k + "to", "To", "শেষ", "2020", "২০২০", { max: 30 }) +
         fld(k + "note", "Result or note (optional)", "ফলাফল বা মন্তব্য (ঐচ্ছিক)", "CGPA 3.45 / 4.00", "সিজিপিএ ৩.৪৫ / ৪.০০", { w2: true, max: 200 });
     }
@@ -458,24 +518,24 @@
     if (secId === "certs") {
       return fld(k + "title", "Certificate title", "সনদের শিরোনাম", "Digital Marketing Certificate", "ডিজিটাল মার্কেটিং সনদ", { w2: true, max: 120 }) +
         fld(k + "issuer", "Issuer", "প্রদানকারী", "Bdjobs Training", "বিডিজবস ট্রেনিং", {}) + fld(k + "year", "Year", "সাল", "2021", "২০২১", { max: 30 }) +
-        fld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "example.com/certificate", "example.com/certificate", {}) +
+        optFld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "example.com/certificate", "example.com/certificate", {}) +
         fld(k + "desc", "Details (optional)", "বিস্তারিত (ঐচ্ছিক)", "", "", { w2: true, ta: true, rows: 3, max: 1000 }) + helperRow(k + "desc");
     }
     if (secId === "projects") {
       return fld(k + "title", "Project title", "প্রজেক্টের শিরোনাম", "Monthly Sales Tracker", "মাসিক সেলস ট্র্যাকার", { w2: true, max: 120 }) +
         fld(k + "sub", "Sub title", "উপ-শিরোনাম", "Excel-based tracker for 60+ accounts", "৬০+ অ্যাকাউন্টের এক্সেল ট্র্যাকার", { w2: true, max: 120 }) +
-        fld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "example.com/project", "example.com/project", {}) +
+        optFld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "example.com/project", "example.com/project", {}) +
         fld(k + "from", "Start date", "শুরুর তারিখ", "01/2023", "০১/২০২৩", { max: 30 }) + fld(k + "to", "End date", "শেষের তারিখ", "03/2023", "০৩/২০২৩", { max: 30 }) +
         fld(k + "desc", "Description", "বিবরণ", "One achievement per line", "প্রতি লাইনে একটি করে অর্জন লিখুন", { w2: true, ta: true, rows: 4, max: 1500 }) + helperRow(k + "desc");
     }
     if (secId === "interests") {
       return fld(k + "name", "Interest", "আগ্রহ", "Cricket", "ক্রিকেট", { w2: true, max: 80 }) +
-        fld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", {}) +
+        optFld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", {}) +
         fld(k + "desc", "Additional information", "অতিরিক্ত তথ্য", "Weekend club player", "সপ্তাহান্তে ক্লাব খেলোয়াড়", { w2: true, ta: true, rows: 3, max: 500 }) + helperRow(k + "desc");
     }
     if (secId === "orgs") {
       return fld(k + "name", "Organisation", "সংগঠন", "Dhaka Sales Association", "ঢাকা সেলস অ্যাসোসিয়েশন", { w2: true, max: 120 }) +
-        fld(k + "position", "Position", "পদ", "Member", "সদস্য", {}) + fld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", {}) +
+        fld(k + "position", "Position", "পদ", "Member", "সদস্য", {}) + optFld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", {}) +
         fld(k + "from", "Start date", "শুরুর তারিখ", "01/2022", "০১/২০২২", { max: 30 }) + fld(k + "to", "End date", "শেষের তারিখ", "12/2023", "১২/২০২৩", { max: 30 }) +
         fld(k + "place", "Location", "স্থান", "Dhaka", "ঢাকা", {}) +
         fld(k + "desc", "Description", "বিবরণ", "", "", { w2: true, ta: true, rows: 3, max: 1000 }) + helperRow(k + "desc");
@@ -485,7 +545,7 @@
         fld(k + "job", "Job title", "পদবি", "Branch Manager", "ব্রাঞ্চ ম্যানেজার", {}) + fld(k + "org", "Organisation", "সংগঠন", "ABC Trading Ltd.", "এবিসি ট্রেডিং লিমিটেড", {}) +
         fld(k + "email", "Email", "ইমেইল", "name@example.com", "name@example.com", { type: "email" }) +
         fld(k + "phone", "Phone", "ফোন", "01XXX-XXXXXX", "০১XXX-XXXXXX", { type: "tel", max: 40 }) +
-        fld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", { w2: true });
+        optFld(k + "link", "Link (optional)", "লিংক (ঐচ্ছিক)", "", "", { w2: true });
     }
     return "";
   }
@@ -494,21 +554,26 @@
     drawerSec = secId; drawerIdx = (typeof idx === "number" ? idx : -1);
     var sd = secDef(secId);
     var entry = sd.key && drawerIdx >= 0 ? state[sd.key][drawerIdx] : null;
-    var scrim = document.createElement("div"); scrim.className = "cvb-scrim"; scrim.setAttribute("data-act", "drawer-close");
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-    dr.innerHTML = '<div class="cvb-drawer-h"><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId, entry)) + '</h3></div>' +
+    var move = "";
+    if (entry) {
+      var n = state[sd.key].length;
+      move = '<div class="cvb-drawer-move"><button type="button" data-act="up" data-key="' + sd.key + '" data-i="' + drawerIdx + '"' + (drawerIdx === 0 ? " disabled" : "") + ">↑ " + L("Move up", "উপরে নিন") + "</button>" +
+        '<button type="button" data-act="down" data-key="' + sd.key + '" data-i="' + drawerIdx + '"' + (drawerIdx === n - 1 ? " disabled" : "") + ">↓ " + L("Move down", "নিচে নিন") + "</button></div>";
+    }
+    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Content", "বিষয়বস্তু") + '</button><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId, entry)) + '</h3></div>' +
       '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId, drawerIdx) + "</div>" +
+      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId, drawerIdx) + "</div>" + move +
       (entry ? '<button type="button" class="cvb-del" data-act="del" data-key="' + sd.key + '" data-i="' + drawerIdx + '">' + L("Delete this entry", "এই এন্ট্রি মুছুন") + "</button>" : "") + "</div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
-    root.appendChild(scrim); root.appendChild(dr);
+      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    root.appendChild(dr);
     counter();
     if (pendingFocusK) { var f = dr.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
   }
   function renderDrawer() { if (drawerSec) { var keep = drawerSec, idx = drawerIdx; closeDrawer(); openDrawer(keep, idx); } }
   function closeDrawer() {
     drawerSec = null; drawerIdx = -1;
-    $$(".cvb-drawer,.cvb-scrim", root).forEach(function (el) { el.remove(); });
+    $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
   }
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) closeDrawer(); });
 
@@ -744,7 +809,9 @@
   /* ---------------------------------------------------------------- events */
   function msg(t, kind) { var m = $("#cvb-msg"); if (m) { m.textContent = t || ""; m.className = "cvb-msg" + (kind ? " " + kind : ""); } }
   function onInput(e) {
-    var t = e.target, k = t.getAttribute && t.getAttribute("data-k");
+    var t = e.target;
+    if (t.id === "cvb-color-custom") { state.color = t.value; renderCV(); return; }
+    var k = t.getAttribute && t.getAttribute("data-k");
     if (!k) return;
     var val = t.type === "checkbox" ? t.checked : t.value;
     setp(k, val);
@@ -757,6 +824,7 @@
     var t = e.target;
     if (t.id === "cvb-photo" && t.files && t.files[0]) readPhoto(t.files[0]);
     else if (t.id === "cvb-file" && t.files && t.files[0]) readFile(t.files[0]);
+    else if (t.id === "cvb-color-custom") { state.color = t.value; if (window.SHChrome) SHChrome.addRecentColor(t.value); changed(true); }
     else if (t.tagName === "SELECT") onInput(e);
   });
   /* HTML5 drag-and-drop reorder within one section. */
@@ -793,12 +861,14 @@
     if (!b) return;
     var act = b.getAttribute("data-act"), key = b.getAttribute("data-key"), i = +b.getAttribute("data-i"), v = b.getAttribute("data-v");
     var sec = b.getAttribute("data-sec");
-    if (act === "view") { setView(v); return; }
-    if (act === "ov-sec") { focusSec = sec; collapsed[sec] = false; go(1); return; }
+    if (act === "view") { closeDrawer(); setView(v); return; }
+    if (act === "addcontent") { toggleAddSheet(); return; }
+    if (act === "ov-sec") { closeAddSheet(); focusSec = sec; collapsed[sec] = false; go(1); return; }
     if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
     if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
     if (act === "eye") { state[key][i].show = state[key][i].show === false; changed(true); return; }
     if (act === "open") { openDrawer(sec, b.hasAttribute("data-i") ? i : -1); return; }
+    if (act === "showfield") { var f = b.getAttribute("data-f"); shownExtra[f] = true; renderDrawer(); var el = root.querySelector('.cvb-drawer [data-k="' + f + '"]'); if (el) el.focus(); return; }
     if (act === "drawer-close" || act === "drawer-done") { closeDrawer(); changed(false); return; }
     if (act === "add") {
       state[key].push(JSON.parse(JSON.stringify(EMPTY[key])));
@@ -807,8 +877,8 @@
       return;
     }
     if (act === "del") { if (confirm(L("Delete this entry?", "এই এন্ট্রি মুছে ফেলবেন?"))) { closeDrawer(); state[key].splice(i, 1); changed(true); } return; }
-    if (act === "up" && i > 0) { state[key].splice(i - 1, 0, state[key].splice(i, 1)[0]); changed(true); return; }
-    if (act === "down" && i < state[key].length - 1) { state[key].splice(i + 1, 0, state[key].splice(i, 1)[0]); changed(true); return; }
+    if (act === "up" && i > 0) { state[key].splice(i - 1, 0, state[key].splice(i, 1)[0]); changed(true); if (drawerSec && secDef(drawerSec).key === key) { drawerIdx = i - 1; renderDrawer(); } return; }
+    if (act === "down" && i < state[key].length - 1) { state[key].splice(i + 1, 0, state[key].splice(i, 1)[0]); changed(true); if (drawerSec && secDef(drawerSec).key === key) { drawerIdx = i + 1; renderDrawer(); } return; }
     if (act === "skill") {
       var fk = b.getAttribute("data-k");
       var cur = String(getp(fk) || "");
@@ -977,9 +1047,50 @@
     fr.readAsText(file);
   }
 
+  /* ---- persistent header, mobile action bar, deep link ---- */
+  function renderHead() {
+    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
+    var h = document.createElement("div"); h.className = "cvb-head";
+    h.innerHTML = '<span class="cvb-head-t">' + bi("CV Builder", "সিভি বিল্ডার") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>";
+    panel.insertBefore(h, panel.firstChild);
+  }
+  function renderMbar() {
+    if (cvbEl.querySelector(".cvb-mbar")) return;
+    var m = document.createElement("div"); m.className = "cvb-mbar";
+    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
+      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
+      '<button type="button" class="cvb-mbar-add" data-act="addcontent">+ ' + bi("Add Content", "কনটেন্ট যোগ করুন") + "</button>";
+    cvbEl.appendChild(m);
+  }
+  function closeAddSheet() { var s = root.querySelector(".cvb-addsheet"); if (s) s.remove(); }
+  function toggleAddSheet() {
+    var s = root.querySelector(".cvb-addsheet");
+    if (s) { s.remove(); return; }
+    var list = SECTIONS.map(function (sd) {
+      return '<button type="button" data-act="ov-sec" data-sec="' + sd.id + '"><span>' + sd.icon + "</span> " + bi(sd.en, sd.bn) + "</button>";
+    }).join("");
+    var sh = document.createElement("div"); sh.className = "cvb-addsheet";
+    sh.innerHTML = "<h3>" + bi("Add content", "কনটেন্ট যোগ করুন") + '</h3><div class="cvb-addsheet-list">' + list + '</div><button type="button" class="cvb-addsheet-x" data-act="addcontent">' + L("Close", "বন্ধ করুন") + "</button>";
+    root.appendChild(sh);
+  }
+  /* ?section=exp opens the tool with that section's drawer open (profile deep link). */
+  function deepLink() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      var sec = q.get("section");
+      if (!sec) return;
+      var sd = secDef(sec);
+      if (!sd || sd.id !== sec) return;
+      go(1);
+      if (sec === "personal" || sec === "summary") { openDrawer(sec); return; }
+      if (sd.key && state[sd.key] && state[sd.key].length) openDrawer(sec, 0);
+      else { focusSec = sec; collapsed[sec] = false; renderBody(); }
+    } catch (e) {}
+  }
+
   /* ---------------------------------------------------------------- start */
   load();
-  renderTabs(); renderBody(); renderCV(); watchAuth();
+  renderHead(); renderMbar(); renderTabs(); renderBody(); renderCV(); watchAuth(); deepLink();
   new MutationObserver(function () { renderBody(true); renderCV(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.__cvb = { state: function () { return state; }, go: go, render: renderCV, clean: clean, buildCV: buildCV };
 })();
