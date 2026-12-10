@@ -317,7 +317,7 @@ def nice_date(d, lang="en"):
 def post_card(p, P):
     mins = f"{p['mins']} মিনিট পড়া".translate(BN_DIGITS) if p["lang"] == "bn" else f"{p['mins']} min read"
     cover = f'<img class="post-thumb" src="{P}{p["cover"]}" alt="" loading="lazy" width="640" height="336">' if p["cover"] else ""
-    return (f'<a class="post-card" href="{P}blog/{p["slug"]}.html">{cover}<div class="post-card-body">'
+    return (f'<a class="post-card" data-lang="{p["lang"]}" href="{P}blog/{p["slug"]}.html">{cover}<div class="post-card-body">'
             f'<div class="post-meta"><span class="tag lang-{p["lang"]}">{"বাংলা" if p["lang"]=="bn" else "English"}</span><span>{nice_date(p["date"], p["lang"])}</span><span>{mins}</span></div>'
             f'<h3 lang="{p["lang"]}">{esc(p["title"])}</h3><p lang="{p["lang"]}">{esc(p["desc"])}</p></div></a>')
 
@@ -506,7 +506,7 @@ home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing
   <div class="head"><div class="eyebrow"><span class="en">Blog</span><span class="bn">ব্লগ</span></div>
     <h2><span class="en">Guides and tips</span><span class="bn">গাইড ও টিপস</span></h2>
     <p><span class="en">Learn Bangla voice typing, set up your free key and get more done.</span><span class="bn">বাংলা ভয়েস টাইপিং শিখুন, ফ্রি কী সেট করুন ও কাজ দ্রুত করুন।</span></p></div>
-  <div class="post-grid">{"".join(post_card(p, "") for p in POSTS[:3])}</div>
+  <div class="post-grid">{"".join(post_card(p, "") for p in ([q for q in POSTS if q["lang"] == "bn"][:3] + [q for q in POSTS if q["lang"] == "en"][:3]))}</div>
   <p style="margin-top:28px"><a class="btn btn-ghost" href="blog/index.html"><span class="en">All articles</span><span class="bn">সব লেখা</span> <span aria-hidden="true">→</span></a></p>
 </div></section>
 
@@ -557,7 +557,7 @@ home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing
 </div></section>
 </main>
 ''' + footer("") + '''<script src="assets/catalog.js?v=29" data-base=""></script>
-<script src="assets/site.js?v=31"></script>
+<script src="assets/site.js?v=32"></script>
 <script>
 (function () {
   function drawApps() { renderApps(document.getElementById("app-list"), 4); }
@@ -606,7 +606,7 @@ hub = head("../", "Free Tools and Apps: CV Maker, Invoice, Budget and More | SHU
 <section><div class="wrap">''' + SUGGEST_FORM + '''</div></section>
 </main>
 ''' + footer("../") + '''<script src="../assets/catalog.js?v=29" data-base="../"></script>
-<script src="../assets/site.js?v=31"></script>
+<script src="../assets/site.js?v=32"></script>
 <script>
 (function () {
   var state = { cat: "all", q: "" }, results = document.getElementById("results");
@@ -646,7 +646,7 @@ tmpl = head("../", "Tool name | SHUNCHi", "One sentence about the tool.", "apps/
   <div class="dl-card" id="tool-area"><p><span class="en">Build the tool here.</span><span class="bn">টুলটি এখানে বানান।</span></p></div>
 </div></section>
 </main>
-''' + footer("../") + '''<script src="../assets/site.js?v=31"></script>
+''' + footer("../") + '''<script src="../assets/site.js?v=32"></script>
 </body>
 </html>
 '''
@@ -668,7 +668,7 @@ for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BDT"}}, crumbs_ld([("Home", ""), ("More Apps", "apps/"), ((_tool or {}).get("t", _id), f"apps/{_id}.html")])]
     _page = (head("../", _m["title"], _m["desc"], f"apps/{_id}.html", extra=_extra, ld=_ld,
                   robots="index,follow,max-image-preview:large" if _live else "noindex,follow") + header("../", "apps") + _body + footer("../") +
-             '<script src="../assets/site.js?v=31"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v={_ver("js", _m["js"])}" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
+             '<script src="../assets/site.js?v=32"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v={_ver("js", _m["js"])}" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
     write(f"apps/{_id}.html", _page)
     if _live: reg(f"apps/{_id}.html", "0.8", "monthly")
 
@@ -709,7 +709,7 @@ dl = head("../", "Download SHUNCHi for Windows 10 and 11: Free Bangla Voice Typi
   </div>
 </div>
 </main>
-''' + footer("../") + '''<script src="../assets/site.js?v=31"></script>
+''' + footer("../") + '''<script src="../assets/site.js?v=32"></script>
 <script>
 (function () {
   if (!window.fetch) return;
@@ -848,7 +848,7 @@ acc = head("../", "My account | SHUNCHi", "Your SHUNCHi profile, ideas and saved
   </div>
 </section>
 </main>
-''' + footer("../") + '<script src="../assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("../") + '<script src="../assets/site.js?v=32"></script>\n</body>\n</html>\n'
 write("account/index.html", acc)
 
 # ====================================================================== PRIVACY
@@ -882,7 +882,7 @@ priv = head("", "Privacy Policy | SHUNCHi", "How SHUNCHi handles your voice, tex
   </div>
 </div></section>
 </main>
-''' + footer("") + '''<script src="assets/site.js?v=31"></script>
+''' + footer("") + '''<script src="assets/site.js?v=32"></script>
 </body>
 </html>
 '''
@@ -898,7 +898,7 @@ nf = head("/", "Page not found | SHUNCHi", "This page does not exist.", "404.htm
   <p><span class="en">The link may be old or mistyped.</span><span class="bn">লিংকটি পুরনো বা ভুল হতে পারে।</span></p>
   <p style="margin-top:22px"><a class="btn btn-primary" href="/index.html"><span class="en">Back to home</span><span class="bn">হোমে ফিরুন</span></a></p>
 </div></main>
-''' + footer("/") + '<script src="/assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("/") + '<script src="/assets/site.js?v=32"></script>\n</body>\n</html>\n'
 write("404.html", nf)
 print("pages written")
 
@@ -921,7 +921,7 @@ for p in POSTS:
            "image": img or f"{DOMAIN}/assets/og-cover.jpg", "keywords": ", ".join(p["tags"]),
            "author": {"@type": "Person", "name": "Ruhul Amin", "url": DOMAIN + "/#developer"},
            "publisher": {"@type": "Organization", "name": "SHUNCHi", "logo": {"@type": "ImageObject", "url": DOMAIN + "/assets/icon-512.png"}}}]
-    related = [q2 for q2 in POSTS if q2["slug"] != p["slug"]][:3]
+    related = [q2 for q2 in POSTS if q2["slug"] != p["slug"] and q2["lang"] == p["lang"]][:3]
     mins = f"{p['mins']} মিনিট পড়া".translate(BN_DIGITS) if p["lang"] == "bn" else f"{p['mins']} min read"
     tags = "".join(f'<span class="tag">{esc(t)}</span>' for t in p["tags"])
     cover = f'<img class="post-cover" src="../{p["cover"]}" alt="" width="1200" height="630">' if p["cover"] else ""
@@ -955,7 +955,7 @@ for p in POSTS:
 </section>
 {('<section class="alt"><div class="wrap"><div class="head" style="margin-bottom:24px"><h2 style="font-size:26px"><span class="en">More articles</span><span class="bn">আরও লেখা</span></h2></div><div class="post-grid">' + "".join(post_card(r, "../") for r in related) + "</div></div></section>") if related else ""}
 </main>
-''' + footer("../") + '<script src="../assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("../") + '<script src="../assets/site.js?v=32"></script>\n</body>\n</html>\n'
     write(url, page)
 
 reg("blog/", "0.8", "weekly", POSTS[0]["date"] if POSTS else TODAY)
@@ -974,7 +974,7 @@ blog_index = head("../", "Blog: Bangla Voice Typing Guides and Tips | SHUNCHi",
   {('<div class="post-grid">' + "".join(post_card(p, "../") for p in POSTS) + "</div>") if POSTS else '<p class="meta"><span class="en">The first articles are coming soon.</span><span class="bn">প্রথম লেখাগুলো শীঘ্রই আসছে।</span></p>'}
 </div></section>
 </main>
-''' + footer("../") + '<script src="../assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("../") + '<script src="../assets/site.js?v=32"></script>\n</body>\n</html>\n'
 write("blog/index.html", blog_index)
 
 
@@ -996,7 +996,7 @@ if VIDEOS_JSON:
 </div>
 <section style="padding-top:28px"><div class="wrap"><div class="vids all">{"".join(video_card(v) for v in VIDEOS_JSON)}</div></div></section>
 </main>
-''' + footer("../") + '<script src="../assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("../") + '<script src="../assets/site.js?v=32"></script>\n</body>\n</html>\n'
     write("videos/index.html", vpage)
 
 # RSS feed
@@ -1037,7 +1037,7 @@ for a in APPS_JSON:
     {dlbtn}</div>
 </div>
 </main>
-''' + footer("../") + '<script src="../assets/site.js?v=31"></script>\n</body>\n</html>\n'
+''' + footer("../") + '<script src="../assets/site.js?v=32"></script>\n</body>\n</html>\n'
     write(url, page)
 
 # ====================================================================== SITEMAP + ROBOTS

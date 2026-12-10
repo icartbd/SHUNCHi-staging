@@ -7,6 +7,32 @@
     enBtns.forEach(function (b) { b.setAttribute("aria-pressed", lang === "en"); });
     bnBtns.forEach(function (b) { b.setAttribute("aria-pressed", lang === "bn"); });
     try { localStorage.setItem("shunchi-lang2", lang); } catch (e) {}
+    filterBlogCards();
+  }
+  /* Blog: show only the posts written in the current site language, so the same
+     article never appears in both languages at once. Runs on load and on every
+     language switch. Posts stay in the HTML (and in the sitemap) — only the
+     listing is filtered. */
+  function filterBlogCards() {
+    var lang = root.lang === "en" ? "en" : "bn";
+    var cards = document.querySelectorAll(".post-card[data-lang]");
+    if (!cards.length) return;
+    cards.forEach(function (c) { c.style.display = c.getAttribute("data-lang") === lang ? "" : "none"; });
+    document.querySelectorAll(".post-grid").forEach(function (g) {
+      if (!g.querySelector(".post-card")) return;
+      var any = false;
+      g.querySelectorAll(".post-card").forEach(function (c) { if (c.style.display !== "none") any = true; });
+      var note = g.parentNode.querySelector(":scope > .post-empty");
+      if (!any) {
+        if (!note) {
+          note = document.createElement("p");
+          note.className = "post-empty meta";
+          note.innerHTML = '<span class="en">No articles in this language yet.</span><span class="bn">এই ভাষায় এখনো কোনো লেখা নেই।</span>';
+          g.parentNode.insertBefore(note, g.nextSibling);
+        }
+        note.hidden = false;
+      } else if (note) note.hidden = true;
+    });
   }
   enBtns.forEach(function (b) { b.addEventListener("click", function () { setLang("en"); }); });
   bnBtns.forEach(function (b) { b.addEventListener("click", function () { setLang("bn"); }); });
