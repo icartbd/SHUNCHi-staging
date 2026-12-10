@@ -83,6 +83,10 @@
   function load() { try { var r = localStorage.getItem(KEY); if (r) state = clean(JSON.parse(r)); } catch (e) { state = blank(); } }
   var saveTimer = 0;
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }, 250); }
+  // Write to storage at once (used before any login window and when the page is left), so nothing typed is ever lost.
+  function flushSave() { clearTimeout(saveTimer); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flushSave(); });
   function isEmpty() { var p = state.p; return !(p.name || p.title || p.email || p.phone || state.summary || state.exp.length || state.edu.length || state.skills || state.langs.length || state.extra.length); }
 
   function getp(path) { var o = state; path.split(".").forEach(function (k) { o = o == null ? o : o[k]; }); return o; }
@@ -432,11 +436,13 @@
   var waiting = false;
   function needLogin() {
     msg(L("Please log in or sign up (free) to download. Your CV will be saved to your profile.", "ডাউনলোড করতে লগইন বা সাইন আপ করুন (ফ্রি)। সিভি আপনার প্রোফাইলে সেভ থাকবে।"), "err");
+    flushSave();
     var a = A(); if (a && a.open) a.open("login");
     waiting = true;
   }
   function withLogin(kind) {
     if (!state.p.name.trim()) { msg(L("Please add your name first (Step 1).", "আগে আপনার নাম দিন (ধাপ ১)।"), "err"); return; }
+    flushSave();
     msg(L("Checking your login…", "লগইন দেখা হচ্ছে…"), "");
     authReady().then(function (a) {
       if (!a) { msg(L("Login could not be loaded. Reload the page and try again.", "লগইন লোড হয়নি। পেজ রিলোড করে আবার চেষ্টা করুন।"), "err"); return; }
