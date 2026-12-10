@@ -90,7 +90,7 @@ def head(P, title, desc, path, extra="", robots="index,follow,max-image-preview:
 <link rel="icon" type="image/png" href="{P}assets/favicon.png"><link rel="apple-touch-icon" href="{P}assets/apple-touch-icon.png">
 {FONTS}
 <link rel="manifest" href="{P}manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SHUNCHi">
-<link rel="stylesheet" href="{P}assets/site.css?v=28">
+<link rel="stylesheet" href="{P}assets/site.css?v=29">
 {extra}{ldtxt}</head>
 <body>
 {GTM_BODY}<a class="skip" href="#main"><span class="en">Skip to content</span><span class="bn">মূল অংশে যান</span></a>
@@ -225,6 +225,11 @@ def crumbs_ld(items):
 def bi(en, bn): return f'<span class="en">{esc(en)}</span><span class="bn">{esc(bn or en)}</span>'
 STATUS_TXT = {"live": ("Live", "চালু"), "next": ("Next up", "পরবর্তী"), "soon": ("Planned", "পরিকল্পনায়")}
 def cat_of(k): return next((c for c in CATS if c["k"] == k), None)
+def _ver(kind, name):
+    """Cache-busting version for a per-tool asset: changes whenever the file changes."""
+    import hashlib
+    try: return hashlib.md5(open(os.path.join(SITE, "assets", "tools", name), "rb").read()).hexdigest()[:8]
+    except Exception: return "1"
 def spotlight(P):
     t = next((x for x in TOOLS if x.get("hot") and x["s"] == "live"), None)
     if not t: return ""
@@ -551,7 +556,7 @@ home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing
   </div>
 </div></section>
 </main>
-''' + footer("") + '''<script src="assets/catalog.js?v=28" data-base=""></script>
+''' + footer("") + '''<script src="assets/catalog.js?v=29" data-base=""></script>
 <script src="assets/site.js?v=31"></script>
 <script>
 (function () {
@@ -600,7 +605,7 @@ hub = head("../", "Free Tools and Apps: CV Maker, Invoice, Budget and More | SHU
 </div></section>
 <section><div class="wrap">''' + SUGGEST_FORM + '''</div></section>
 </main>
-''' + footer("../") + '''<script src="../assets/catalog.js?v=28" data-base="../"></script>
+''' + footer("../") + '''<script src="../assets/catalog.js?v=29" data-base="../"></script>
 <script src="../assets/site.js?v=31"></script>
 <script>
 (function () {
@@ -655,7 +660,7 @@ for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
     _id = os.path.splitext(os.path.basename(_f))[0]
     _meta, _, _body = open(_f, encoding="utf-8").read().partition("\n---\n")
     _m = dict(l.split(": ", 1) for l in _meta.strip().splitlines() if ": " in l)
-    _extra = f'<link rel="stylesheet" href="../assets/tools/{_m["css"]}?v=1">' if _m.get("css") else ""
+    _extra = f'<link rel="stylesheet" href="../assets/tools/{_m["css"]}?v={_ver("css", _m["css"])}">' if _m.get("css") else ""
     _tool = next((t for t in TOOLS if t["id"] == _id), None)
     _live = bool(_tool and _tool["s"] == "live")
     _ld = [{"@context": "https://schema.org", "@type": "WebApplication", "name": (_tool or {}).get("t", _id), "url": f"{DOMAIN}/apps/{_id}.html",
@@ -663,7 +668,7 @@ for _f in sorted(glob.glob(os.path.join(HERE, "tool_pages", "*.html"))):
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BDT"}}, crumbs_ld([("Home", ""), ("More Apps", "apps/"), ((_tool or {}).get("t", _id), f"apps/{_id}.html")])]
     _page = (head("../", _m["title"], _m["desc"], f"apps/{_id}.html", extra=_extra, ld=_ld,
                   robots="index,follow,max-image-preview:large" if _live else "noindex,follow") + header("../", "apps") + _body + footer("../") +
-             '<script src="../assets/site.js?v=31"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v=1" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
+             '<script src="../assets/site.js?v=31"></script>\n' + (f'<script src="../assets/tools/{_m["js"]}?v={_ver("js", _m["js"])}" defer></script>\n' if _m.get("js") else "") + "</body>\n</html>\n")
     write(f"apps/{_id}.html", _page)
     if _live: reg(f"apps/{_id}.html", "0.8", "monthly")
 

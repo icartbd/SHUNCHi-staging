@@ -881,11 +881,12 @@ code.k{background:var(--accent-soft);padding:2px 7px;border-radius:6px;overflow-
     }, 30000);
   })();
   function connect() {
-    S.repo = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""); S.branch = $("#branch").value.trim() || "main"; S.token = $("#token").value.trim();
+    S.repo = $("#repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, "").replace(/^theruhulaamin\//i, "icartbd/"); S.branch = $("#branch").value.trim() || "main"; S.token = $("#token").value.trim();
     if (!S.repo || !S.token) { toast(T("Enter the repository and the token.", "রিপোজিটরি ও টোকেন দিন।"), "er"); return; }
     var btn = $("#connect-btn"); busy(btn, true);
     gh("").then(function (r) {
       if (!r.permissions || !r.permissions.push) throw new Error(T("This token cannot write to the repository. Give it Contents: Read and write.", "এই টোকেন দিয়ে লেখা যাচ্ছে না। Contents: Read and write দিন।"));
+      if (r.full_name && r.full_name.toLowerCase() !== S.repo.toLowerCase()) S.repo = r.full_name;   // follow a renamed or moved repository
       saveCfg($("#remember").checked); S.info = r;
       $("#who").textContent = r.full_name; $("#connect").classList.add("hidden"); $("#app").classList.remove("hidden");
       $("#actions-link").href = "https://github.com/" + S.repo + "/actions";
@@ -2314,6 +2315,13 @@ code.k{background:var(--accent-soft);padding:2px 7px;border-radius:6px;overflow-
   function boot() {
     document.title = "SHUNCHi Admin"; $("#login").classList.add("hidden"); $("#connect").classList.remove("hidden");
     var saved = loadCfg();
+    if (saved && /^theruhulaamin\//i.test(saved.repo || "")) {
+      // The project moved to the icartbd account. The old token belongs to the old account, so ask for a new one.
+      try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {}
+      $("#repo").value = saved.repo.replace(/^theruhulaamin\//i, "icartbd/"); $("#branch").value = saved.branch || "main";
+      toast(T("The project moved to the icartbd GitHub account. Please enter a new token from that account.", "প্রজেক্ট এখন icartbd GitHub অ্যাকাউন্টে। ওই অ্যাকাউন্ট থেকে নতুন টোকেন দিন।"), "er");
+      return;
+    }
     if (saved) { $("#repo").value = saved.repo; $("#branch").value = saved.branch; $("#token").value = saved.token; $("#remember").checked = !!localStorage.getItem(KEY); connect(); }
   }
   var lgNew = false, lgFails = 0, lgLock = 0;
