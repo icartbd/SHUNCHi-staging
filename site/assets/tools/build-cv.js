@@ -222,6 +222,7 @@
   var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), navEl = $("#cvb-nav"), barEl = $("#cvb-bar");
 
   function renderTabs() {
+    stepsEl.classList.add("cvb-tabs2");
     stepsEl.innerHTML = TABS.map(function (t, i) {
       return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + "><i>" + (i + 1) + "</i>" + bi(t.en, t.bn) + "</button>";
     }).join("");
@@ -258,13 +259,15 @@
     var done = doneCount(), words = state.summary.trim() ? state.summary.trim().split(/\s+/).length : 0;
     var rows = SECTIONS.map(function (sd) {
       var n = secCount(sd.id), ok = secDone(sd.id);
-      return '<button type="button" class="cvb-ov" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-n">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-c">' +
-        (n ? n + " " + L(n === 1 ? "entry" : "entries", "টি") : L("Empty", "খালি")) + '</span><span class="cvb-ov-s' + (ok ? " ok" : "") + '">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + "</span></button>";
+      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
+        (n ? n + " " + L(n === 1 ? "entry" : "entries", "টি") : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
     }).join("");
     return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
       '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
       '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-stats">' + bi("Sections done", "সেকশন শেষ") + ": <b>" + done + " / " + SECTIONS.length + "</b> · " + bi("Summary words", "সারসংক্ষেপে শব্দ") + ": <b>" + words + "</b> · " + bi("Total entries", "মোট এন্ট্রি") + ": <b>" + totalEntries() + "</b></div>" +
+      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
+      '<div class="cvb-ov-stat"><b>' + words + "</b><span>" + bi("Summary words", "সারসংক্ষেপে শব্দ") + "</span></div>" +
+      '<div class="cvb-ov-stat"><b>' + totalEntries() + "</b><span>" + bi("Total entries", "মোট এন্ট্রি") + "</span></div></div>" +
       '<div class="cvb-status" role="status"></div>' +
       '<div class="cvb-ov-list">' + rows + "</div>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
@@ -280,10 +283,10 @@
     SECTIONS.forEach(function (sd) {
       var open = focusSec === sd.id || !collapsed[sd.id];
       var n = secCount(sd.id), hidden = state.secShow[sd.id] === false;
-      out += '<div class="cvb-sec' + (hidden ? " off" : "") + '" data-sec="' + sd.id + '">' +
+      out += '<div class="cvb-sec' + (hidden ? " off" : "") + (secDone(sd.id) ? " done" : "") + '" data-sec="' + sd.id + '">' +
         '<div class="cvb-sec-h"><button type="button" class="cvb-ic" data-act="collapse" data-sec="' + sd.id + '" aria-label="' + L("Open or close", "খুলুন বা বন্ধ করুন") + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + "</span>" + bi(sd.en, sd.bn) +
-        (n ? ' <span class="cvb-sec-n">' + n + "</span>" : "") + "</button>" +
+        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + '</span><span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>" +
+        (n ? '<span class="cvb-sec-count">' + n + "</span>" : "") + "</button>" +
         '<button type="button" class="cvb-sec-eye' + (hidden ? " off" : "") + '" data-act="secEye" data-sec="' + sd.id + '" aria-label="' + L("Show or hide this section", "এই সেকশন দেখান বা লুকান") + '" aria-pressed="' + (!hidden) + '">' + (hidden ? "⊘" : "◉") + "</button></div>";
       if (open) {
         out += '<div class="cvb-sec-body">' + secBody(sd) + "</div>";
@@ -339,7 +342,7 @@
   /* ---------------------------------------------------------------- AI tools tab (on-device helpers only) */
   var aiVerbsMsg = "", aiWeakHits = null, aiBullets = null, aiAts = null, aiAtsText = "";
   function aiPane() {
-    var verbs = STRONG_VERBS.map(function (v) { return '<span class="cvb-kw on">' + esc(v) + "</span>"; }).join("");
+    var verbs = STRONG_VERBS.map(function (v) { return '<span class="on">' + esc(v) + "</span>"; }).join("");
     var weak = "";
     if (aiWeakHits) {
       weak = aiWeakHits.length ? aiWeakHits.map(function (h, i) {
@@ -354,16 +357,16 @@
     }
     var ats = "";
     if (aiAts) {
-      var m = aiAts.matched.map(function (w) { return '<span class="cvb-kw on">' + esc(w) + "</span>"; }).join("");
-      var ms = aiAts.missing.map(function (w) { return '<span class="cvb-kw off">' + esc(w) + "</span>"; }).join("");
-      ats = '<p><b>' + bi("In your CV", "আপনার সিভিতে আছে") + " (" + aiAts.matched.length + ")</b></p><div class=\"cvb-kws\">" + (m || L("None yet.", "এখনো কিছু নেই।")) + '</div>' +
-        '<p><b>' + bi("Missing from your CV", "আপনার সিভিতে নেই") + " (" + aiAts.missing.length + ")</b></p><div class=\"cvb-kws\">" + (ms || L("None. Well done.", "কিছু নেই। ভালো।")) + "</div>";
+      var m = aiAts.matched.map(function (w) { return '<span class="matched">' + esc(w) + "</span>"; }).join("");
+      var ms = aiAts.missing.map(function (w) { return '<span class="missing">' + esc(w) + "</span>"; }).join("");
+      ats = '<p><b>' + bi("In your CV", "আপনার সিভিতে আছে") + " (" + aiAts.matched.length + ')</b></p><div class="cvb-kw">' + (m || L("None yet.", "এখনো কিছু নেই।")) + '</div>' +
+        '<p><b>' + bi("Missing from your CV", "আপনার সিভিতে নেই") + " (" + aiAts.missing.length + ')</b></p><div class="cvb-kw">' + (ms || L("None. Well done.", "কিছু নেই। ভালো।")) + "</div>";
     }
     return '<h2>' + bi("AI Tools", "AI টুলস") + '</h2><p class="cvb-tip">' + bi("On-device helpers. Nothing leaves your device and no AI service is used.", "ডিভাইসেই চলা সহায়ক। কিছুই আপনার ডিভাইসের বাইরে যায় না, কোনো AI সার্ভিস ব্যবহার করা হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Strong verbs", "শক্তিশালী ক্রিয়া") + "</h3>" +
-      '<p>' + bi("Start each bullet with a strong verb. These are good ones to use:", "প্রতিটি বুলেট শক্তিশালী ক্রিয়া দিয়ে শুরু করুন। এগুলো ভালো উদাহরণ:") + '</p><div class="cvb-kws">' + verbs + "</div>" +
+      '<p>' + bi("Start each bullet with a strong verb. These are good ones to use:", "প্রতিটি বুলেট শক্তিশালী ক্রিয়া দিয়ে শুরু করুন। এগুলো ভালো উদাহরণ:") + '</p><div class="cvb-kw">' + verbs + "</div>" +
       '<button type="button" class="btn btn-ghost" data-act="ai-verbs">' + bi("Apply to experience", "অভিজ্ঞতায় প্রয়োগ করুন") + "</button>" +
-      (aiVerbsMsg ? '<p class="cvb-ai-res">' + esc(aiVerbsMsg) + "</p>" : "") +
+      (aiVerbsMsg ? '<p class="cvb-ai-ok">' + esc(aiVerbsMsg) + "</p>" : "") +
       '<p><small>' + bi("This replaces weak openers like “responsible for”, “helped” and “worked on” at the start of your experience bullets.", "এটি আপনার অভিজ্ঞতার বুলেটের শুরুতে থাকা “responsible for”, “helped”, “worked on”-এর মতো দুর্বল শুরু বদলে দেয়।") + "</small></p></div>" +
       '<div class="cvb-ai"><h3>' + bi("Weak-word check", "দুর্বল শব্দ যাচাই") + "</h3>" +
       '<p>' + bi("Scans your summary and experience for vague words. Tap a hit to open that field.", "সারসংক্ষেপ ও অভিজ্ঞতায় অস্পষ্ট শব্দ খোঁজে। কোনো ফলাফলে ট্যাপ করলে সেই ঘরটি খুলবে।") + '</p>' +
@@ -502,8 +505,8 @@
     var scrim = document.createElement("div"); scrim.className = "cvb-scrim"; scrim.setAttribute("data-act", "drawer-close");
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
     dr.innerHTML = '<div class="cvb-drawer-h"><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId, entry)) + '</h3></div>' +
-      '<button type="button" class="cvb-ic" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-b"><div class="cvb-grid">' + drawerFields(secId, drawerIdx) + "</div>" +
+      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
+      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId, drawerIdx) + "</div>" +
       (entry ? '<button type="button" class="cvb-del" data-act="del" data-key="' + sd.key + '" data-i="' + drawerIdx + '">' + L("Delete this entry", "এই এন্ট্রি মুছুন") + "</button>" : "") + "</div>" +
       '<div class="cvb-drawer-bar"><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
     root.appendChild(scrim); root.appendChild(dr);
