@@ -1,5 +1,13 @@
 [
   {
+    "version": "5.0.4",
+    "date": "2026-12-10",
+    "tag": "v5.0.4",
+    "notes_en": "SHUNCHi 5.0.4 keeps working smoothly even after your PC has been idle for a long time. We fixed the Win + Left Ctrl and Win + Left Shift shortcuts that sometimes stopped responding after the app was left idle. We also fixed the app getting stuck while listening: if the microphone stops sending sound, SHUNCHi now stops by itself, shows a short message and is ready for the next try. The first dictation after a long idle time or after waking the PC now opens the microphone reliably, and the app recovers sooner when the internet is slow. Updates now come from SHUNCHi's new home on GitHub. Your settings, key and history stay exactly as they are.",
+    "notes_bn": "অনেকক্ষণ পিসি ফেলে রাখার পরেও SHUNCHi 5.0.4 ঠিকঠাক সাড়া দেবে। অ্যাপ অনেকক্ষণ ফেলে রাখলে Win + Left Ctrl ও Win + Left Shift শর্টকাট মাঝে মাঝে কাজ করত না, সেটা ঠিক করা হয়েছে। শোনার সময় অ্যাপ আটকে থাকার সমস্যাও ঠিক হয়েছে: মাইক্রোফোন থেকে শব্দ আসা বন্ধ হলে SHUNCHi এখন নিজেই থেমে যায়, ছোট একটা বার্তা দেখায় এবং পরের বারের জন্য তৈরি থাকে। অনেকক্ষণ পর বা পিসি জাগানোর পর প্রথমবার ভয়েস টাইপ করলেও এখন মাইক্রোফোন ঠিকভাবে চালু হয়, আর ইন্টারনেট ধীর থাকলে অ্যাপ তাড়াতাড়ি স্বাভাবিক হয়ে যায়। আপডেট এখন SHUNCHi-র নতুন GitHub ঠিকানা থেকে আসবে। আপনার সেটিংস, কী ও হিস্ট্রি যেমন ছিল তেমনই থাকবে।",
+    "size": 45217223
+  },
+  {
     "version": "5.0.3",
     "date": "2026-11-26",
     "tag": "v5.0.3",
