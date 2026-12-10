@@ -6,6 +6,7 @@
 #endif
 #define ManifestUrl "https://shunchiai.com/update.json"
 #define AllowedPrefix "https://github.com/icartbd/"
+#define AllowedPrefix2 "https://github.com/theruhulaamin/"
 
 [Setup]
 AppId={{B7A2F1D4-3C58-4E0B-9A61-5D2E8C4F7A10}
@@ -119,7 +120,7 @@ begin
       Sha := Lowercase(JsonValue(Manifest, 'installer_sha256'));
       Ver := JsonValue(Manifest, 'latest_version');
       // Safety: only our own GitHub releases, over https, and always with a checksum.
-      if (Pos('{#AllowedPrefix}', Url) <> 1) or (Pos('/releases/download/', Url) = 0) then
+      if ((Pos('{#AllowedPrefix}', Url) <> 1) and (Pos('{#AllowedPrefix2}', Url) <> 1)) or (Pos('/releases/download/', Url) = 0) then
         RaiseException('No installer is published yet. Please try again later.');
       if not IsHex64(Sha) then
         RaiseException('The release has no checksum, so the download was stopped for safety.');

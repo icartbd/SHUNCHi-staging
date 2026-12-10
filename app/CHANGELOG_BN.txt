@@ -1,3 +1,8 @@
+SHUNCHi 5.0.4 — Project moved to a new GitHub home
+=====================================================================
+
+1. Updates and downloads now come from SHUNCHi's new GitHub home. Nothing changes for you: your settings, key and history stay as they are.
+
 SHUNCHi 5.0.3 — Reliable after restart, quicker start, natural Bangla
 =====================================================================
 
