@@ -1,4 +1,4 @@
-/* SHUNCHi CV Builder v2. FlowCV-style editor: Overview / Content / Customize / AI Tools.
+/* SHUNCHi CV Builder v2. FlowCV-style editor: Overview / Content / Customize / Writing help.
    Everything runs in the browser; nothing is uploaded except the profile copy saved
    on download (see the login gate below). Loaded only by apps/build-cv.html.
    Data model v2: 11 sections (personal, summary, exp, edu, skills, langs, certs,
@@ -117,7 +117,7 @@
     secShow: { personal: true, summary: true, exp: true, edu: true, skills: true, langs: true, certs: true, projects: true, interests: true, orgs: true, refs: true }
   };
   var state = blank();
-  var step = 1; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 AI Tools */
+  var step = 1; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 Writing help */
   var collapsed = {}; /* section id -> true when collapsed in the Content tab */
   var focusSec = null; /* section id to open expanded when entering the Content tab */
   var drawerSec = null, drawerIdx = -1, pendingFocusK = null;
@@ -217,9 +217,9 @@
     { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "content", en: "Content", bn: "বিষয়বস্তু" },
     { id: "customize", en: "Customize", bn: "সাজান" },
-    { id: "ai", en: "AI Tools", bn: "AI টুলস" }
+    { id: "ai", en: "Writing help", bn: "লেখার সাহায্য" }
   ];
-  var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), navEl = $("#cvb-nav"), barEl = $("#cvb-bar");
+  var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), barEl = $("#cvb-bar");
 
   function renderTabs() {
     stepsEl.classList.add("cvb-tabs2");
@@ -241,16 +241,8 @@
     else if (t.id === "customize") html = customizePane();
     else html = aiPane();
     bodyEl.innerHTML = html;
-    renderNav();
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
     counter(); afterBody();
-  }
-  function renderNav() {
-    var prev = '<button type="button" class="btn btn-ghost" data-act="view" data-v="preview">' + L("Preview", "প্রিভিউ") + "</button>";
-    var pdf = '<button type="button" class="btn btn-primary" data-act="pdf">' + L("Download PDF", "PDF ডাউনলোড") + "</button>";
-    if (step === 1) navEl.innerHTML = prev + pdf;
-    else if (step === 0) navEl.innerHTML = '<button type="button" class="btn btn-ghost" data-act="gocontent">' + L("Edit content", "বিষয়বস্তু লিখুন") + " →</button>" + pdf;
-    else navEl.innerHTML = '<button type="button" class="btn btn-ghost" data-act="gocontent">← ' + L("Back to Content", "বিষয়বস্তুতে ফিরুন") + "</button>" + pdf;
   }
   function counter() { var c = $("#cvb-sc"); if (c) { var w = state.summary.trim() ? state.summary.trim().split(/\s+/).length : 0; c.textContent = w + " " + L("words", "শব্দ"); } }
 
@@ -339,7 +331,7 @@
       '<p class="cvb-priv w2">' + bi("Your CV is built on this device. When you download it, a copy is saved to your SHUNCHi profile so you can open it again later. Delete it any time from My account.", "সিভি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার প্রোফাইলে সেভ থাকে, যাতে পরে আবার খুলতে পারেন। চাইলে যেকোনো সময় আমার অ্যাকাউন্ট থেকে মুছে দিতে পারবেন।") + "</p></div>";
   }
 
-  /* ---------------------------------------------------------------- AI tools tab (on-device helpers only) */
+  /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */
   var aiVerbsMsg = "", aiWeakHits = null, aiBullets = null, aiAts = null, aiAtsText = "";
   function aiPane() {
     var verbs = STRONG_VERBS.map(function (v) { return '<span class="on">' + esc(v) + "</span>"; }).join("");
@@ -362,7 +354,7 @@
       ats = '<p><b>' + bi("In your CV", "আপনার সিভিতে আছে") + " (" + aiAts.matched.length + ')</b></p><div class="cvb-kw">' + (m || L("None yet.", "এখনো কিছু নেই।")) + '</div>' +
         '<p><b>' + bi("Missing from your CV", "আপনার সিভিতে নেই") + " (" + aiAts.missing.length + ')</b></p><div class="cvb-kw">' + (ms || L("None. Well done.", "কিছু নেই। ভালো।")) + "</div>";
     }
-    return '<h2>' + bi("AI Tools", "AI টুলস") + '</h2><p class="cvb-tip">' + bi("On-device helpers. Nothing leaves your device and no AI service is used.", "ডিভাইসেই চলা সহায়ক। কিছুই আপনার ডিভাইসের বাইরে যায় না, কোনো AI সার্ভিস ব্যবহার করা হয় না।") + "</p>" +
+    return '<h2>' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Strong verbs", "শক্তিশালী ক্রিয়া") + "</h3>" +
       '<p>' + bi("Start each bullet with a strong verb. These are good ones to use:", "প্রতিটি বুলেট শক্তিশালী ক্রিয়া দিয়ে শুরু করুন। এগুলো ভালো উদাহরণ:") + '</p><div class="cvb-kw">' + verbs + "</div>" +
       '<button type="button" class="btn btn-ghost" data-act="ai-verbs">' + bi("Apply to experience", "অভিজ্ঞতায় প্রয়োগ করুন") + "</button>" +
@@ -374,10 +366,10 @@
       '<div class="cvb-ai"><h3>' + bi("Bullet-length check", "বুলেটের দৈর্ঘ্য যাচাই") + "</h3>" +
       '<p>' + bi("Lists bullets longer than 25 words. Short bullets are easier to read.", "২৫ শব্দের বেশি লম্বা বুলেটগুলো দেখায়। ছোট বুলেট পড়তে সহজ।") + '</p>' +
       '<button type="button" class="btn btn-ghost" data-act="ai-bullets">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + bl + "</div>" +
-      '<div class="cvb-ai"><h3>' + bi("ATS keyword check", "ATS কীওয়ার্ড যাচাই") + "</h3>" +
+      '<div class="cvb-ai"><h3>' + bi("Job-advert words", "চাকরির বিজ্ঞপ্তির শব্দ") + "</h3>" +
       '<p>' + bi("Paste a job advert below. It picks out the important words and shows which ones your CV already has.", "নিচে চাকরির বিজ্ঞপ্তি পেস্ট করুন। এটি গুরুত্বপূর্ণ শব্দগুলো বের করে দেখাবে আপনার সিভিতে কোনগুলো আছে আর কোনগুলো নেই।") + '</p>' +
       '<textarea id="cvb-ats" rows="5" placeholder="' + esc(L("Paste the job advert here…", "এখানে চাকরির বিজ্ঞপ্তি পেস্ট করুন…")) + '">' + esc(aiAtsText) + '</textarea>' +
-      '<button type="button" class="btn btn-ghost" data-act="ai-ats">' + bi("Check keywords", "কীওয়ার্ড যাচাই করুন") + "</button>" + ats + "</div>";
+      '<button type="button" class="btn btn-ghost" data-act="ai-ats">' + bi("Check the words", "শব্দগুলো যাচাই করুন") + "</button>" + ats + "</div>";
   }
 
   /* ---------------------------------------------------------------- form fields + drawer */
@@ -416,8 +408,8 @@
     if (secId === "personal") {
       var ph = state.p.photo;
       return '<div class="cvb-photo w2"><div class="cvb-photo-img">' + (ph ? '<img alt="" src="' + esc(ph) + '">' : "👤") + '</div><div>' +
-        '<label class="btn btn-ghost" style="min-height:42px;padding:0 16px;cursor:pointer">' + bi("Add photo (optional)", "ছবি দিন (ঐচ্ছিক)") + '<input type="file" id="cvb-photo" accept="image/*" hidden></label> ' +
-        (ph ? '<button type="button" class="cvb-ic" style="width:auto;padding:0 12px" data-act="nophoto">' + L("Remove", "সরান") + "</button>" : "") +
+        '<label class="btn btn-ghost" style="min-height:44px;padding:0 16px;cursor:pointer">' + bi("Add photo (optional)", "ছবি দিন (ঐচ্ছিক)") + '<input type="file" id="cvb-photo" accept="image/*" hidden></label> ' +
+        (ph ? '<button type="button" class="cvb-ic" style="width:auto;min-height:44px;height:44px;padding:0 12px" data-act="nophoto">' + L("Remove", "সরান") + "</button>" : "") +
         '<small style="display:block;color:var(--muted);margin-top:6px">' + bi("Stays on your device. Many employers prefer no photo, so it is up to you.", "ছবি শুধু আপনার ডিভাইসেই থাকে। অনেক নিয়োগকর্তা ছবি ছাড়াই পছন্দ করেন, তাই সিদ্ধান্ত আপনার।") + "</small></div></div>" +
         fld("p.name", "Full name", "পূর্ণ নাম", "Rahim Uddin", "রহিম উদ্দিন", { w2: true, max: 80 }) +
         fld("p.title", "Job title you want", "যে পদে আবেদন করছেন", "Sales Executive", "সেলস এক্সিকিউটিভ", { w2: true, max: 100 }) +
@@ -525,13 +517,13 @@
   function setView(v) {
     cvbEl.setAttribute("data-view", v);
     [].forEach.call(document.querySelectorAll("#cvb-tabs [data-view]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
-    if (v === "preview") { fit(); var t = $("#cvb-tabs"); if (t && window.innerWidth <= 1020) window.scrollTo({ top: Math.max(0, cvbEl.getBoundingClientRect().top + window.pageYOffset - 70), behavior: "auto" }); }
+    if (v === "preview") { fit(); var t = $("#cvb-tabs"); if (t && window.innerWidth <= 1020) window.scrollTo({ top: Math.max(0, cvbEl.getBoundingClientRect().top + window.pageYOffset - 76), behavior: "auto" }); }
   }
   function go(i) {
     step = Math.max(0, Math.min(TABS.length - 1, i));
     renderTabs(); renderBody();
     var top = $("#cvb-top");
-    if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 64; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }
+    if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 76; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }
   }
 
   /* ---------------------------------------------------------------- template thumbnails */
@@ -703,7 +695,7 @@
       helperMsg(issues.length ? issues.join(" ") : L("Looks good. No issues found.", "ভালো আছে। কোনো সমস্যা পাওয়া যায়নি।"));
     }
   }
-  /* AI Tools tab logic — all on-device, no network. */
+  /* Writing-help tab logic — simple on-device checks, no network. */
   function runAiVerbs() {
     var n = 0;
     state.exp.forEach(function (e) { var r = applyStrongVerbs(e.desc); if (r.count) { e.desc = r.text; n += r.count; } });
@@ -802,7 +794,6 @@
     var act = b.getAttribute("data-act"), key = b.getAttribute("data-key"), i = +b.getAttribute("data-i"), v = b.getAttribute("data-v");
     var sec = b.getAttribute("data-sec");
     if (act === "view") { setView(v); return; }
-    if (act === "gocontent") { focusSec = null; go(1); return; }
     if (act === "ov-sec") { focusSec = sec; collapsed[sec] = false; go(1); return; }
     if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
     if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
