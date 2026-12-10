@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="SHUNCHi free tools — 52 tools in one place">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D2050"/>
+      <stop offset="0.55" stop-color="#0B1B3F"/>
+      <stop offset="1" stop-color="#0A1222"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1F62E8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#1F62E8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#FFFFFF" fill-opacity="0.07"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <circle cx="1010" cy="80" r="330" fill="url(#glow)"/>
+  <circle cx="120" cy="600" r="220" fill="url(#glow)" opacity="0.55"/>
+
+  <!-- wordmark -->
+  <text x="72" y="92" font-family="'DM Sans','Noto Sans Bengali',Arial,sans-serif" font-size="42" font-weight="800" fill="#FFFFFF" letter-spacing="0.5">SHUNCHi</text>
+  <rect x="240" y="58" width="10" height="10" rx="5" fill="#FBBF24"/>
+  <g>
+    <rect x="1002" y="56" width="168" height="46" rx="23" fill="#FBBF24"/>
+    <text x="1086" y="87" font-family="'DM Sans','Anek Bangla',sans-serif" font-size="23" font-weight="800" fill="#0B1B3F" text-anchor="middle">100% FREE</text>
+  </g>
+
+  <!-- headline -->
+  <text x="72" y="300" font-family="'DM Sans','Anek Bangla',sans-serif" font-size="98" font-weight="800" fill="#FFFFFF">52 <tspan fill="#FBBF24">Free</tspan> Tools</text>
+  <text x="72" y="366" font-family="'DM Sans','Anek Bangla',sans-serif" font-size="35" font-weight="500" fill="#C5D0E4">CV, invoice, budget &amp; more — in one place</text>
+  <rect x="72" y="392" width="120" height="6" rx="3" fill="#1F62E8"/>
+
+  <!-- chips -->
+  <g font-family="'DM Sans','Anek Bangla',sans-serif" font-size="24" font-weight="600" fill="#EAF0FB">
+    <rect x="72" y="505" width="183" height="52" rx="26" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.28"/>
+    <text x="163" y="541" text-anchor="middle">CV Builder</text>
+    <rect x="269" y="505" width="224" height="52" rx="26" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.28"/>
+    <text x="381" y="541" text-anchor="middle">Invoice Maker</text>
+    <rect x="507" y="505" width="280" height="52" rx="26" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.28"/>
+    <text x="647" y="541" text-anchor="middle">Budget Calculator</text>
+  </g>
+
+  <!-- right visual: stacked tool cards -->
+  <g>
+    <circle cx="968" cy="315" r="190" fill="#5B9BFF" fill-opacity="0.10"/>
+    <g transform="rotate(-5 968 240)">
+      <rect x="818" y="168" width="300" height="142" rx="20" fill="#111B30" stroke="#2C3D5E" stroke-width="1.5"/>
+      <rect x="846" y="196" width="46" height="46" rx="12" fill="#1F62E8"/>
+      <rect x="908" y="204" width="150" height="13" rx="6.5" fill="#EAF0FB" fill-opacity="0.85"/>
+      <rect x="908" y="228" width="110" height="11" rx="5.5" fill="#8FA0BC" fill-opacity="0.8"/>
+      <rect x="846" y="262" width="244" height="11" rx="5.5" fill="#2C3D5E"/>
+    </g>
+    <g transform="rotate(3 968 330)">
+      <rect x="818" y="258" width="300" height="142" rx="20" fill="#16223E" stroke="#2C3D5E" stroke-width="1.5"/>
+      <rect x="846" y="286" width="46" height="46" rx="12" fill="#FBBF24"/>
+      <rect x="908" y="294" width="150" height="13" rx="6.5" fill="#EAF0FB" fill-opacity="0.85"/>
+      <rect x="908" y="318" width="110" height="11" rx="5.5" fill="#8FA0BC" fill-opacity="0.8"/>
+      <rect x="846" y="352" width="244" height="11" rx="5.5" fill="#2C3D5E"/>
+    </g>
+    <g transform="rotate(-2 968 420)">
+      <rect x="818" y="348" width="300" height="142" rx="20" fill="#111B30" stroke="#2C3D5E" stroke-width="1.5"/>
+      <rect x="846" y="376" width="46" height="46" rx="12" fill="#4ADE80"/>
+      <rect x="908" y="384" width="150" height="13" rx="6.5" fill="#EAF0FB" fill-opacity="0.85"/>
+      <rect x="908" y="408" width="110" height="11" rx="5.5" fill="#8FA0BC" fill-opacity="0.8"/>
+      <rect x="846" y="442" width="244" height="11" rx="5.5" fill="#2C3D5E"/>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <text x="72" y="592" font-family="'DM Sans','Noto Sans Bengali',Arial,sans-serif" font-size="23" font-weight="600" fill="#8FA0BC">shunchiai.com/apps</text>
+</svg>

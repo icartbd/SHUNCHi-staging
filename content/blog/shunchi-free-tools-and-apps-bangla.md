@@ -4,6 +4,7 @@ description: SHUNCHi-র ফ্রি টুলস পেজে সিভি, �
 date: 2026-12-10
 updated: 2026-12-10
 lang: bn
+cover: assets/blog/shunchi-free-tools-and-apps-bangla/cover.svg
 tags: ফ্রি টুলস, SHUNCHi অ্যাপ, সিভি মেকার, ইনভয়েস মেকার, বাজেট ক্যালকুলেটর
 ---
 

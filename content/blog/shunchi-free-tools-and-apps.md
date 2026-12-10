@@ -4,6 +4,7 @@ description: SHUNCHi's free tools page has 52 tools, from CV maker to invoice, b
 date: 2026-12-10
 updated: 2026-12-10
 lang: en
+cover: assets/blog/shunchi-free-tools-and-apps/cover.svg
 tags: free tools, SHUNCHi apps, CV maker, invoice maker, budget calculator
 ---
 
