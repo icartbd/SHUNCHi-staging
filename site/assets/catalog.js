@@ -36,15 +36,21 @@ var APPS = [
   { name: "SHUNCHi", en: "AI voice typing for Bangla and English, in every Windows app.",
     bn: "প্রতিটি উইন্ডোজ অ্যাপে বাংলা ও ইংরেজি এআই ভয়েস টাইপিং।",
     url: "download/index.html", more: "index.html", badge: "v4", s: "live", logo: "assets/shunchi-icon.png" },
+  { name: "distrivoo", en: "A smart ERP solution for growing businesses.", bn: "ক্রমবর্ধমান ব্যবসার জন্য স্মার্ট ইআরপি সমাধান।",
+    link: "https://distrivoo.com", badge: "", s: "next", logo: "assets/apps/distrivoo.svg" },
+  { name: "iCart", en: "An online marketplace for buyers and sellers.", bn: "ক্রেতা ও বিক্রেতার অনলাইন মার্কেটপ্লেস।",
+    link: "https://icart.bd", badge: "", s: "next", logo: "assets/apps/icart.svg" },
+  { name: "FiNest", en: "Your family's accounts, kept together and safe.", bn: "পরিবারের হিসাব, সবার জন্য এক জায়গায় নিরাপদ।",
+    link: "https://our-finest.web.app", badge: "", s: "next", logo: "assets/apps/finest.svg" },
   { name: "My next app / software", nb: "আমার পরবর্তী অ্যাপ / সফটওয়্যার", en: "Submit your idea in the form below.",
     bn: "আপনার আইডিয়া নিচের ফর্মে জমা দিন।", url: "", badge: "", s: "soon", logo: "", idea: true }
 ];
 
 var TOOLS = [
   // ---- Career & jobs
-  { id: "build-cv", c: "career", s: "live", t: "CV Builder", tb: "সিভি বিল্ডার",
-    d: "A clean, ATS-friendly CV from 6 templates and 24 colour themes. Step by step, saves as PDF.",
-    db: "৬টি টেমপ্লেট ও ২৪টি রঙে পরিচ্ছন্ন, ATS-বান্ধব সিভি। ধাপে ধাপে বানান, PDF-এ সেভ করুন।" },
+  { id: "build-cv", c: "career", s: "live", hot: true, t: "CV Builder", tb: "সিভি বিল্ডার",
+    d: "A clean, ATS-friendly CV from 12 templates and 24 colour themes. Step by step, saves as PDF.",
+    db: "১২টি টেমপ্লেট ও ২৪টি রঙে পরিচ্ছন্ন, ATS-বান্ধব সিভি। ধাপে ধাপে বানান, PDF-এ সেভ করুন।" },
   { id: "cover-letter", c: "career", s: "soon", t: "Cover Letter Builder", tb: "কভার লেটার বিল্ডার",
     d: "Write a polished cover letter with ready presets and a live letterhead preview.",
     db: "তৈরি প্রিসেট ও লাইভ লেটারহেড প্রিভিউ দিয়ে গোছানো কভার লেটার লিখুন।" },
@@ -242,7 +248,7 @@ var TOOLS = [
   /* ---- tool card ---- */
   function toolCard(t) {
     var live = t.s === "live";
-    var node = el(live ? "a" : "div", "tool" + (live ? " is-live" : ""));
+    var node = el(live ? "a" : "div", "tool" + (live ? " is-live" : "") + (t.hot ? " is-hot" : ""));
     if (live) node.href = toolUrl(t);
     var icon = el("div", "tool-icon");
     icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[t.c] || ICONS.media) + "</svg>";
@@ -332,7 +338,7 @@ var TOOLS = [
   /* ---- app rows ---- */
   function appRow(a) {
     var live = a.s === "live" && a.url;
-    var node = el("div", "app-row" + (live ? "" : " is-soon"));
+    var node = el("div", "app-row" + (live || a.link ? "" : " is-soon"));
     var tile = el("div", "app-tile");
     if (a.logo) { var img = document.createElement("img"); img.src = BASE + a.logo; img.alt = ""; tile.appendChild(img); }
     else tile.textContent = (a.name || "?").charAt(0).toUpperCase();
@@ -347,6 +353,9 @@ var TOOLS = [
       go.appendChild(bi(isDl ? "Download" : "Open", isDl ? "ডাউনলোড" : "খুলুন"));
       act.appendChild(go);
       if (a.more) { var m = el("a", "btn btn-ghost btn-sm"); m.href = BASE + a.more; m.appendChild(bi("Details", "বিস্তারিত")); act.appendChild(m); }
+    } else if (a.link) {
+      var vb = el("a", "btn btn-primary btn-sm"); vb.href = a.link; vb.target = "_blank"; vb.rel = "noopener";
+      vb.appendChild(bi("Visit site", "সাইট দেখুন")); act.appendChild(vb);
     } else if (a.idea) {
       var ib = el("a", "btn btn-primary btn-sm"); ib.href = "#suggest";
       ib.appendChild(bi("Submit idea", "আইডিয়া দিন")); act.appendChild(ib);

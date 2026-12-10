@@ -20,7 +20,10 @@
   var TEMPLATES = [
     { id: "classic", en: "Classic", bn: "ক্লাসিক" }, { id: "modern", en: "Modern", bn: "মডার্ন" },
     { id: "minimal", en: "Minimal", bn: "মিনিমাল" }, { id: "exec", en: "Executive", bn: "এক্সিকিউটিভ" },
-    { id: "compact", en: "Compact", bn: "কমপ্যাক্ট" }, { id: "creative", en: "Creative", bn: "ক্রিয়েটিভ" }
+    { id: "compact", en: "Compact", bn: "কমপ্যাক্ট" }, { id: "creative", en: "Creative", bn: "ক্রিয়েটিভ" },
+    { id: "elegant", en: "Elegant", bn: "এলিগ্যান্ট" }, { id: "bold", en: "Bold", bn: "বোল্ড" },
+    { id: "timeline", en: "Timeline", bn: "টাইমলাইন" }, { id: "right", en: "Side right", bn: "ডান সাইডবার" },
+    { id: "banner", en: "Banner", bn: "ব্যানার" }, { id: "tech", en: "Tech", bn: "টেক" }
   ];
   var FONTS = {
     sans: { en: "Clean sans", bn: "সাদামাটা সান্স", css: '"DM Sans","Anek Bangla","Nirmala UI","Segoe UI",Arial,sans-serif' },
@@ -207,6 +210,12 @@
     if (id === "exec") return base + '<rect width="60" height="22" rx="3" fill="' + a + '"/>' + l(30, 44) + l(38, 38) + l(46, 44) + l(58, 30) + l(66, 40) + "</svg>";
     if (id === "minimal") return base + '<rect x="8" y="8" width="26" height="5" rx="2" fill="#111827"/>' + l(20, 44, "#111827").replace('height="3"', 'height="1"') + l(26, 40) + l(33, 44) + l(46, 44, "#111827").replace('height="3"', 'height="1"') + l(52, 36) + "</svg>";
     if (id === "compact") return base + '<rect x="8" y="8" width="24" height="5" rx="2" fill="' + a + '"/><rect x="8" y="17" width="44" height="2" fill="' + a + '"/>' + l(24, 44) + l(31, 40) + l(38, 44) + '<rect x="8" y="50" width="20" height="3" rx="1.5" fill="' + c + '"/><rect x="32" y="50" width="20" height="3" rx="1.5" fill="' + c + '"/>' + l(58, 40) + "</svg>";
+    if (id === "elegant") return base + '<rect x="17" y="8" width="26" height="4" rx="2" fill="#1F2937"/><rect x="8" y="16" width="44" height="1" fill="' + a + '"/><rect x="8" y="18.5" width="44" height="1" fill="' + a + '"/>' + l(27, 44) + l(34, 38) + '<rect x="21" y="45" width="18" height="2" rx="1" fill="' + a + '"/>' + l(52, 44) + l(59, 36) + "</svg>";
+    if (id === "bold") return base + '<rect x="0" y="6" width="60" height="18" fill="#E7EEFC"/><rect x="0" y="6" width="4" height="18" fill="' + a + '"/><rect x="9" y="11" width="28" height="5" rx="2" fill="' + a + '"/><rect x="9" y="19" width="22" height="2" rx="1" fill="' + c + '"/><rect x="8" y="30" width="22" height="6" rx="1" fill="' + a + '"/>' + l(41, 44) + l(48, 38) + '<rect x="8" y="56" width="22" height="6" rx="1" fill="' + a + '"/>' + l(67, 40) + "</svg>";
+    if (id === "timeline") return base + '<rect x="8" y="8" width="26" height="5" rx="2" fill="' + a + '"/>' + l(18, 44) + '<rect x="12" y="30" width="1.5" height="40" fill="' + a + '"/><circle cx="12.7" cy="33" r="2.5" fill="' + a + '"/><circle cx="12.7" cy="50" r="2.5" fill="' + a + '"/><rect x="18" y="31" width="30" height="3" rx="1.5" fill="' + c + '"/><rect x="18" y="38" width="34" height="3" rx="1.5" fill="#D5DCE8"/><rect x="18" y="48" width="30" height="3" rx="1.5" fill="' + c + '"/><rect x="18" y="55" width="34" height="3" rx="1.5" fill="#D5DCE8"/></svg>';
+    if (id === "right") return base + '<rect x="40" width="20" height="80" fill="#E7EEFC"/><rect x="8" y="8" width="26" height="5" rx="2" fill="' + a + '"/><rect x="8" y="17" width="26" height="1.5" fill="' + a + '"/>' + '<rect x="8" y="24" width="28" height="3" rx="1.5" fill="' + c + '"/><rect x="8" y="31" width="24" height="3" rx="1.5" fill="' + c + '"/><rect x="8" y="42" width="28" height="3" rx="1.5" fill="' + c + '"/><rect x="8" y="49" width="22" height="3" rx="1.5" fill="' + c + '"/><circle cx="50" cy="14" r="6" fill="' + a + '"/><rect x="44" y="26" width="12" height="3" rx="1.5" fill="' + c + '"/><rect x="44" y="33" width="12" height="3" rx="1.5" fill="' + c + '"/></svg>';
+    if (id === "banner") return base + '<rect width="60" height="24" rx="3" fill="' + a + '"/><circle cx="48" cy="12" r="6" fill="#fff" opacity=".7"/><rect x="8" y="9" width="26" height="5" rx="2" fill="#fff"/>' + '<rect x="8" y="32" width="26" height="3" rx="1.5" fill="' + c + '"/><rect x="8" y="39" width="22" height="3" rx="1.5" fill="' + c + '"/><rect x="8" y="46" width="26" height="3" rx="1.5" fill="' + c + '"/><rect x="40" y="32" width="12" height="3" rx="1.5" fill="' + a + '"/><rect x="40" y="39" width="12" height="3" rx="1.5" fill="' + c + '"/><rect x="40" y="46" width="12" height="3" rx="1.5" fill="' + c + '"/></svg>';
+    if (id === "tech") return base + '<rect x="8" y="8" width="24" height="5" rx="1" fill="#111827"/><rect x="8" y="17" width="44" height="1" fill="#111827"/><rect x="8" y="24" width="10" height="3" fill="' + a + '"/><rect x="21" y="24" width="14" height="3" fill="' + c + '"/>' + l(33, 44) + l(40, 36) + '<rect x="8" y="50" width="10" height="3" fill="' + a + '"/><rect x="8" y="58" width="9" height="5" rx="1" fill="#E5E9F0"/><rect x="20" y="58" width="11" height="5" rx="1" fill="#E5E9F0"/><rect x="34" y="58" width="9" height="5" rx="1" fill="#E5E9F0"/></svg>';
     return base + '<rect x="14" y="8" width="32" height="5" rx="2" fill="' + a + '"/><rect x="8" y="18" width="44" height="1.5" fill="' + a + '"/>' + l(26, 44) + l(33, 38) + l(40, 44) + l(52, 30, a) + l(60, 40) + "</svg>";
   }
 
@@ -227,12 +236,19 @@
     bodyEl.innerHTML = "<h2>" + bi(st.en, st.bn) + '</h2><p class="cvb-tip">' + bi(st.tipEn, st.tipBn) + '</p><div class="cvb-grid">' + PANES[st.id]() + "</div>" +
       (step === STEPS.length - 1 ? '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><button type="button" data-act="clear">' + L("Start over", "নতুন করে শুরু") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div><p class="cvb-priv">' + bi("Private: your CV is built on this device and saved only in this browser. Nothing is uploaded.", "গোপনীয়: সিভি আপনার ডিভাইসেই তৈরি হয় এবং শুধু এই ব্রাউজারে সেভ থাকে। কিছুই আপলোড হয় না।") + "</p>" : "");
     navEl.innerHTML = (step > 0 ? '<button type="button" class="btn btn-ghost" data-act="prev">← ' + L("Back", "পেছনে") + "</button>" : "<span></span>") +
+      '<button type="button" class="btn btn-ghost cvb-pvbtn" data-act="view" data-v="preview">' + L("Preview", "প্রিভিউ") + "</button>" +
       (step < STEPS.length - 1 ? '<button type="button" class="btn btn-primary" data-act="next">' + L("Next", "পরের ধাপ") + " →</button>" : "<span></span>");
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
     counter();
   }
   function counter() { var c = $("#cvb-sc"); if (c) { var w = state.summary.trim() ? state.summary.trim().split(/\s+/).length : 0; c.textContent = w + " " + L("words", "শব্দ"); } }
-  function go(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); renderSteps(); renderBody(); var top = $("#cvb-top"); if (top && window.innerWidth < 1020 && top.scrollIntoView) top.scrollIntoView({ block: "start" }); }
+  var cvbEl = $("#cvb");
+  function setView(v) {
+    cvbEl.setAttribute("data-view", v);
+    [].forEach.call(document.querySelectorAll("#cvb-tabs [data-view]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
+    if (v === "preview") { fit(); var t = $("#cvb-tabs"); if (t && window.innerWidth <= 1020) window.scrollTo({ top: Math.max(0, cvbEl.getBoundingClientRect().top + window.pageYOffset - 70), behavior: "auto" }); }
+  }
+  function go(i) { step = Math.max(0, Math.min(STEPS.length - 1, i)); renderSteps(); renderBody(); var top = $("#cvb-top"); if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 64; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); } }
 
   /* ---------------------------------------------------------------- CV rendering */
   function range(from, to, cur, T) { var t = cur ? T.present : to; return from && t ? esc(from) + " – " + esc(t) : esc(from || t || ""); }
@@ -244,7 +260,7 @@
   function tint(hex, a) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; function m(x) { return Math.round(255 - (255 - x) * a); } return "rgb(" + m(r) + "," + m(g) + "," + m(b) + ")"; }
 
   function buildCV(d, sample) {
-    var T = CVTXT[d.cvlang], p = d.p, side = d.tpl === "modern" || d.tpl === "creative";
+    var T = CVTXT[d.cvlang], p = d.p, side = d.tpl === "modern" || d.tpl === "creative" || d.tpl === "right";
     var sk = skillsList(d), hasContact = p.email || p.phone || p.city || p.link;
     var contact = [p.email, p.phone, p.city, p.link].filter(Boolean).map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("");
     var photo = p.photo ? '<img class="ph" alt="" src="' + esc(p.photo) + '">' : "";
@@ -266,6 +282,9 @@
     if (side) {
       inner = '<div class="side"><div class="sd">' + photo + (hasContact ? "<h2>" + T.contact + '</h2><div class="ct">' + contact + "</div>" : "") + secSkills + secLangs +
         "</div><div class=\"mn\"><div class=\"hd\">" + nameBlock + "</div>" + secSummary + secExp + secEdu + secExtra + "</div></div>";
+    } else if (d.tpl === "banner") {
+      inner = '<div class="bn2">' + photo + "<div>" + nameBlock + '<div class="ct">' + contact + '</div></div></div><div class="cv-in"><div class="cols"><div class="c1">' + secSummary + secExp + secEdu + secExtra +
+        '</div><div class="c2">' + secSkills + secLangs + "</div></div></div>";
     } else if (d.tpl === "exec") {
       inner = '<div class="bn-top">' + photo + "<div>" + nameBlock + '<div class="ct">' + contact + '</div></div></div><div class="cv-in">' + secSummary + secExp + secEdu + secSkills + secLangs + secExtra + "</div>";
     } else if (d.tpl === "compact") {
@@ -328,6 +347,7 @@
     if (g) { go(+g.getAttribute("data-go")); return; }
     var b = e.target.closest("[data-act]"); if (!b) return;
     var act = b.getAttribute("data-act"), key = b.getAttribute("data-key"), i = +b.getAttribute("data-i"), v = b.getAttribute("data-v");
+    if (act === "view") { setView(v); return; }
     if (act === "next") go(step + 1);
     else if (act === "prev") go(step - 1);
     else if (act === "add") { state[key].push(JSON.parse(JSON.stringify(EMPTY[key]))); changed(true); }

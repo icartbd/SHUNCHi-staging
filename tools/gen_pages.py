@@ -225,8 +225,17 @@ def crumbs_ld(items):
 def bi(en, bn): return f'<span class="en">{esc(en)}</span><span class="bn">{esc(bn or en)}</span>'
 STATUS_TXT = {"live": ("Live", "চালু"), "next": ("Next up", "পরবর্তী"), "soon": ("Planned", "পরিকল্পনায়")}
 def cat_of(k): return next((c for c in CATS if c["k"] == k), None)
+def spotlight(P):
+    t = next((x for x in TOOLS if x.get("hot") and x["s"] == "live"), None)
+    if not t: return ""
+    return (f'<a class="spot" href="{P}apps/{t["id"]}.html"><span class="spot-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6M10 9h2"/></svg></span>'
+            f'<span class="spot-tx"><span class="spot-tag">{bi("Live now", "এখন লাইভ")}</span><b>{bi(t["t"], t["tb"])}</b><span>{bi(t["d"], t["db"])}</span></span>'
+            f'<span class="btn btn-primary btn-sm spot-go">{bi("Open tool", "টুল খুলুন")}</span></a>')
 def tool_static(t):
     c = cat_of(t["c"]); st = STATUS_TXT.get(t["s"], STATUS_TXT["soon"])
+    if t["s"] == "live":
+        return (f'<a class="tool is-live{" is-hot" if t.get("hot") else ""}" href="apps/{t["id"]}.html"><div class="tool-body"><h3>{bi(t["t"], t["tb"])}</h3><p>{bi(t["d"], t["db"])}</p></div>'
+                f'<div class="tool-foot"><span class="tool-cat">{bi(c["en"], c["bn"]) if c else ""}</span><span class="badge live">{bi(*st)}</span></div></a>')
     return (f'<div class="tool"><div class="tool-body"><h3>{bi(t["t"], t["tb"])}</h3><p>{bi(t["d"], t["db"])}</p></div>'
             f'<div class="tool-foot"><span class="tool-cat">{bi(c["en"], c["bn"]) if c else ""}</span><span class="badge {"live" if t["s"]=="live" else ("next" if t["s"]=="next" else "")}">{bi(*st)}</span></div></div>')
 def tools_static(ids=None, grouped=False):
@@ -240,6 +249,7 @@ def tools_static(ids=None, grouped=False):
     return "".join(out)
 def apps_all():
     rows = [dict(a, _more="index.html", _dl="download/index.html") for a in APPS_BASE[:1]]
+    rows += [dict(a, _link=a["link"]) for a in APPS_BASE if a.get("link")]
     for a in APPS_JSON:
         if a.get("status", "live") == "live" and a.get("id") and a.get("name"):
             rows.append({"name": a["name"], "en": a.get("tagline_en") or a.get("tagline") or "", "bn": a.get("tagline_bn") or a.get("tagline_en") or "",
@@ -248,6 +258,11 @@ def apps_all():
 def apps_static(P, limit=None):
     out = []
     for a in apps_all()[:limit]:
+        if a.get("_link"):
+            logo = f'<img src="{P}{a["logo"]}" alt="" width="52" height="52">'
+            out.append(f'<div class="app-row"><div class="app-tile">{logo}</div><div class="app-body"><h3>{esc(a["name"])}</h3><p>{bi(a["en"], a["bn"])}</p></div>'
+                       f'<div class="app-act"><a class="btn btn-primary btn-sm" href="{a["_link"]}" target="_blank" rel="noopener">{bi("Visit site", "সাইট দেখুন")}</a></div></div>')
+            continue
         logo = f'<img src="{P}{a["logo"]}" alt="" width="52" height="52">' if a.get("logo") else esc(a["name"][:1].upper())
         out.append(f'<div class="app-row"><div class="app-tile">{logo}</div><div class="app-body"><h3>{esc(a["name"])}'
                    f'{"<span class=ver>"+esc(a["badge"])+"</span>" if a.get("badge") else ""}</h3><p>{bi(a["en"], a["bn"])}</p></div>'
@@ -477,7 +492,7 @@ home = head("", "SHUNCHi (শুনছি): Free Bangla and English Voice Typing
     <p><span class="en">Free apps and everyday tools, added one by one. Everything is in one place.</span><span class="bn">ফ্রি অ্যাপ ও রোজকার কাজের টুল, একে একে যোগ হচ্ছে। সবকিছু এক জায়গায়।</span></p></div>
   <div class="app-list" id="app-list">''' + apps_static("", 4) + f'''</div>
   <h3 style="margin:44px 0 18px;font-size:22px"><span class="en">Most powerful free tools, coming soon</span><span class="bn">সবচেয়ে কাজের ফ্রি টুল, শীঘ্রই আসছে</span></h3>
-  <div id="tool-grid">''' + tools_static(HOME_TOOLS) + f'''</div>
+  ''' + spotlight("") + '''<div id="tool-grid">''' + tools_static(HOME_TOOLS) + f'''</div>
   <p style="margin-top:28px"><a class="btn btn-ghost" href="apps/index.html"><span class="en">See all apps and tools</span><span class="bn">সব অ্যাপ ও টুল দেখুন</span> <span aria-hidden="true">→</span></a></p>
   ''' + SUGGEST_FORM + f'''
 </div></section>
@@ -573,7 +588,7 @@ hub = head("../", "Free Tools and Apps: CV Maker, Invoice, Budget and More | SHU
 <section class="alt" style="padding-top:44px"><div class="wrap">
   <div class="head" style="margin-bottom:22px"><h2 style="font-size:28px"><span class="en">Free tools</span><span class="bn">ফ্রি টুল</span></h2>
     <p><span class="en">Search, or pick a category. “Next up” tools are being built now.</span><span class="bn">খুঁজুন, অথবা একটি ক্যাটাগরি বেছে নিন। “পরবর্তী” চিহ্নিত টুলগুলো এখন তৈরি হচ্ছে।</span></p></div>
-  <div class="toolbar">
+  ''' + spotlight("../") + '''<div class="toolbar">
     <label class="sr" for="search" style="position:absolute;left:-999px"><span class="en">Search tools</span><span class="bn">টুল খুঁজুন</span></label>
     <input class="search" id="search" type="search" inputmode="search" autocomplete="off" placeholder="Search tools / টুল খুঁজুন">
     <div class="chips" id="chips" role="group" aria-label="Categories"></div>

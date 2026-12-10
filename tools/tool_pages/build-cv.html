@@ -1,5 +1,5 @@
 title: Free CV Builder (Bangla and English) | SHUNCHi
-desc: Make a clean, ATS-friendly CV in minutes. Step by step, live A4 preview, 6 templates and 24 colours. Free, private, saves as PDF. Works in Bangla and English.
+desc: Make a clean, ATS-friendly CV in minutes. Step by step, live A4 preview, 12 templates and 24 colours. Free, private, saves as PDF. Works in Bangla and English.
 css: build-cv.css
 js: build-cv.js
 ---
@@ -10,7 +10,11 @@ js: build-cv.js
   <p><span class="en">Build your CV step by step, in the same order a CV is read. Free, private and no sign-up.</span><span class="bn">সিভি যে ক্রমে পড়া হয়, সেই ক্রমেই ধাপে ধাপে বানান। ফ্রি, গোপনীয়, সাইন আপ লাগে না।</span></p>
 </div>
 <section style="padding-top:18px"><div class="wrap">
-  <div class="cvb" id="cvb">
+  <div class="cvb" id="cvb" data-view="edit">
+  <div class="cvb-tabs" id="cvb-tabs" role="group" aria-label="View">
+    <button type="button" data-act="view" data-view="edit" data-v="edit" aria-pressed="true"><span class="en">Edit</span><span class="bn">সম্পাদনা</span></button>
+    <button type="button" data-act="view" data-view="preview" data-v="preview" aria-pressed="false"><span class="en">Preview</span><span class="bn">প্রিভিউ</span></button>
+  </div>
     <div class="cvb-panel" id="cvb-top">
       <div class="cvb-steps" id="cvb-steps" role="tablist" aria-label="CV steps"></div>
       <div class="cvb-bar" id="cvb-bar" aria-hidden="true"><b></b></div>
