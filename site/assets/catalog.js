@@ -57,7 +57,7 @@ var TOOLS = [
   { id: "resignation-letter", c: "career", s: "live", t: "Resignation Letter", tb: "পদত্যাগপত্র",
     d: "A formal resignation letter with your notice period and handover note. PDF or Word.",
     db: "নোটিশ পিরিয়ড ও হস্তান্তরের নোটসহ আনুষ্ঠানিক পদত্যাগপত্র। PDF বা Word।" },
-  { id: "achievement-card", c: "career", s: "soon", t: "Achievement Card", tb: "অর্জনের কার্ড",
+  { id: "achievement-card", c: "career", s: "live", t: "Achievement Card", tb: "অর্জনের কার্ড",
     d: "Design a branded card for a milestone and share it on LinkedIn, X or WhatsApp.",
     db: "মাইলফলকের জন্য ব্র্যান্ডেড কার্ড বানিয়ে LinkedIn, X বা WhatsApp-এ শেয়ার করুন।" },
   { id: "linkedin-helper", c: "career", s: "soon", t: "LinkedIn Helper", tb: "LinkedIn সহায়ক",
