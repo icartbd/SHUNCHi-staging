@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>Login | SHUNCHi Staging</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #ffffff;
+    color: #17242e;
+    font-family: "Manrope", "Noto Sans Bengali", -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .gate { width: 100%; max-width: 400px; }
+  .gate-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+  .gate-logo img { height: 40px; width: auto; display: block; }
+  .gate-badge {
+    font-size: 11px; font-weight: 800; letter-spacing: .14em;
+    color: #713f12; background: #fef3c7;
+    border: 1px solid #fde68a; border-radius: 999px;
+    padding: 4px 10px; line-height: 1;
+  }
+  h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; font-weight: 800; letter-spacing: -.02em; }
+  .gate-sub { font-size: 15px; color: #647482; margin: 0 0 28px; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #475569; margin: 0 0 6px; }
+  .gate-field { margin-bottom: 16px; }
+  input[type="text"], input[type="password"] {
+    width: 100%; height: 48px;
+    border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 0 44px 0 14px;
+    font-size: 15px; color: #17242e; background: #ffffff;
+    outline: none;
+  }
+  input[type="text"]:focus, input[type="password"]:focus { border-color: #0c6b5d; box-shadow: 0 0 0 3px #e3f2ee; }
+  input.err { border-color: #dc2626; box-shadow: 0 0 0 3px #fee2e2; }
+  .gate-pw { position: relative; }
+  .gate-eye {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer;
+    color: #647482; border-radius: 8px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gate-eye:hover { background: #f1f5f9; color: #17242e; }
+  .gate-eye:focus-visible { outline: 2px solid #0c6b5d; outline-offset: 2px; }
+  .gate-eye svg { width: 20px; height: 20px; display: block; }
+  .gate-eye .ic-off { display: none; }
+  .gate-eye.show .ic-off { display: block; }
+  .gate-eye.show .ic-on { display: none; }
+  .gate-error {
+    display: none;
+    font-size: 13.5px; color: #dc2626; font-weight: 600;
+    margin: -6px 0 16px;
+  }
+  .gate-error.on { display: block; }
+  .gate-enter {
+    width: 100%; height: 50px; border: 0; border-radius: 10px;
+    background: #0c6b5d; color: #ffffff;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 16px rgba(12, 107, 93, .28);
+  }
+  .gate-enter:hover { background: #095548; }
+  .gate-enter:focus-visible { outline: 3px solid #0c6b5d; outline-offset: 2px; }
+  .gate-enter:disabled { opacity: .65; cursor: default; }
+  .gate-live {
+    display: block; width: 100%; height: 48px; line-height: 46px; text-align: center;
+    margin-top: 12px; border-radius: 10px;
+    border: 1px solid #cbd5e1; background: #ffffff; color: #17242e;
+    font-size: 15px; font-weight: 700; text-decoration: none;
+  }
+  .gate-live:hover { background: #f8fafc; }
+  .gate-live:focus-visible { outline: 3px solid #0c6b5d; outline-offset: 2px; }
+  @media (max-width: 420px) {
+    h1 { font-size: 28px; }
+    .gate-logo img { height: 34px; }
+  }
+</style>
+</head>
+<body>
+  <main class="gate">
+    <div class="gate-logo">
+      <img src="assets/shunchi-logo.png" alt="SHUNCHi">
+      <span class="gate-badge">STAGING</span>
+    </div>
+    <h1>Login</h1>
+    <p class="gate-sub">Login to your SHUNCHi Staging account</p>
+    <form id="gateForm" autocomplete="off" novalidate>
+      <div class="gate-field">
+        <label for="gateUser">Username</label>
+        <input id="gateUser" type="text" autocomplete="username" autofocus>
+      </div>
+      <div class="gate-field">
+        <label for="gatePass">Password</label>
+        <div class="gate-pw">
+          <input id="gatePass" type="password" autocomplete="current-password">
+          <button type="button" class="gate-eye" id="gateEye" aria-label="Show password">
+            <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.16 3.19M6.61 6.61A16.6 16.6 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="gate-error" id="gateError">Incorrect username or password.</p>
+      <button type="submit" class="gate-enter" id="gateEnter">Enter</button>
+    </form>
+    <a class="gate-live" href="https://shunchiai.com">Go to live site</a>
+  </main>
+<script>
+(function () {
+  var USERNAME = "shunchi";
+  var PASS_HASH = "ab6a866dad84ae41d407d4f93265c21d6df335f619e8a98213fa6e3495347736";
+  var FLAG = "shunchi-gate";
+  var params = new URLSearchParams(location.search);
+  var next = params.get("next") || "index.html";
+  if (next.indexOf("://") !== -1) { next = "index.html"; }
+  function authed() { try { return sessionStorage.getItem(FLAG) === "1"; } catch (e) { return false; } }
+  if (authed()) { location.replace(next); return; }
+  var form = document.getElementById("gateForm");
+  var user = document.getElementById("gateUser");
+  var pass = document.getElementById("gatePass");
+  var eye = document.getElementById("gateEye");
+  var err = document.getElementById("gateError");
+  var btn = document.getElementById("gateEnter");
+  eye.addEventListener("click", function () {
+    var show = pass.type === "password";
+    pass.type = show ? "text" : "password";
+    eye.classList.toggle("show", show);
+    eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    pass.focus();
+  });
+  function fail() {
+    err.classList.add("on");
+    user.classList.add("err");
+    pass.classList.add("err");
+    btn.disabled = false;
+    btn.textContent = "Enter";
+    pass.select();
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    err.classList.remove("on");
+    user.classList.remove("err");
+    pass.classList.remove("err");
+    if (!user.value || !pass.value) { fail(); return; }
+    if (user.value !== USERNAME) { fail(); return; }
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) { fail(); return; }
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass.value)).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+      if (hex === PASS_HASH) {
+        try { sessionStorage.setItem(FLAG, "1"); } catch (e) {}
+        location.replace(next);
+      } else { fail(); }
+    }).catch(function () { fail(); });
+  });
+})();
+</script>
+</body>
+</html>

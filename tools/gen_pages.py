@@ -71,6 +71,7 @@ def head(P, title, desc, path, extra="", robots="index,follow,max-image-preview:
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<script>try{{if(!sessionStorage.getItem("shunchi-gate")){{var n=location.pathname+location.search;location.replace("{P}gate.html?next="+encodeURIComponent(n));}}}}catch(e){{}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {GTM_HEAD}<script>try{{var l=localStorage.getItem("shunchi-lang2");document.documentElement.lang=l==="en"?"en":"bn"}}catch(e){{}}try{{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}}catch(e){{}}</script>
 <meta name="theme-color" content="#F8FAFD" media="(prefers-color-scheme: light)">
@@ -1050,7 +1051,7 @@ for a in APPS_JSON:
 SITEMAP.sort(key=lambda r: (-float(r[2]), r[0]))
 write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
     f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{lm}</lastmod><changefreq>{fr}</changefreq><priority>{pr}</priority></url>\n" for p, lm, pr, fr in SITEMAP) + "</urlset>\n")
-write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /apps/_template.html\nDisallow: /app-login/\n\nSitemap: {DOMAIN}/sitemap.xml\n")
+write("robots.txt", "User-agent: *\nDisallow: /\n")  # STAGING-ONLY: keep staging out of search results
 print("sitemap urls:", len(SITEMAP), "posts:", len(POSTS), "software pages:", len([a for a in APPS_JSON if a.get('id')]))
 
 
