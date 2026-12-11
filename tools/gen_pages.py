@@ -63,6 +63,7 @@ ICON_MENU = ('<svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="
 _OLD_LD = '''<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"SHUNCHi","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","description":"Free AI voice typing for Bangla and English on Windows.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Ruhul Amin"},"url":"https://shunchiai.com/"}</script>'''
 
 def head(P, title, desc, path, extra="", robots="index,follow,max-image-preview:large,max-snippet:-1", og_type="website", img=None, ld=None):
+    # STAGING-ONLY: head() injects the gate check (see site/gate.html).
     t, d = esc(title), esc(desc)
     img = img or f"{DOMAIN}/assets/og-cover.jpg"
     url = f"{DOMAIN}/{path}"
