@@ -1,4 +1,6 @@
-/* SHUNCHi Resignation Letter Builder. FlowCV-style editor: Overview / Content / Customize / Writing help.
+/* SHUNCHi Resignation Letter Builder — concept UI port (user-confirmed CV design).
+   Content / Customize / Writing help. Concept rows, inline sender form,
+   right-panel / bottom-sheet drawer, floating Download + Preview.
    Everything runs in the browser; nothing is uploaded except the profile copy saved
    on download (see the login gate below). Loaded only by tools/resignation-letter.html.
    Data model v1: 10 single-entry sections (sender, date, recipient, subject, details,
@@ -48,18 +50,33 @@
   var SIGNOFF_OPTS = [["sincerely", "Sincerely", "আন্তরিকভাবে"], ["respectfully", "Respectfully", "শ্রদ্ধাসহকারে"]];
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
+  /* Teal line icons for the section tiles (24px viewBox, stroke only).
+     Same set as the CV concept; help/swap/heart/list added for letters. */
+  var ICONS = {
+    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5 12 13.5 20.5 7.5"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13M13 4.5 16.5 8 13 11.5"/><path d="M20 16H7M11 12.5 7.5 16 11 19.5"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-9.7A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg>'
+  };
+  function iconSvg(key) { return ICONS[key] || ICONS.doc; }
+
   /* Section registry — single source of truth. Order is letter order. */
   var SECTIONS = [
-    { id: "sender", en: "Your details", bn: "আপনার তথ্য", icon: "◉" },
-    { id: "date", en: "Date", bn: "তারিখ", icon: "▤" },
-    { id: "recipient", en: "Recipient", bn: "প্রাপক", icon: "✉" },
-    { id: "subject", en: "Subject", bn: "বিষয়", icon: "☰" },
-    { id: "details", en: "Notice & last day", bn: "নোটিশ ও শেষ দিন", icon: "▣" },
-    { id: "reason", en: "Reason (optional)", bn: "কারণ (ঐচ্ছিক)", icon: "?" },
-    { id: "handover", en: "Handover", bn: "হস্তান্তর", icon: "⇄" },
-    { id: "gratitude", en: "Thank you", bn: "ধন্যবাদ", icon: "♡" },
-    { id: "request", en: "Requests", bn: "অনুরোধ", icon: "✎" },
-    { id: "signoff", en: "Sign-off", bn: "সমাপনী", icon: "✍" }
+    { id: "sender", en: "Your details", bn: "আপনার তথ্য", icon: "person" },
+    { id: "date", en: "Date", bn: "তারিখ", icon: "calendar" },
+    { id: "recipient", en: "Recipient", bn: "প্রাপক", icon: "mail" },
+    { id: "subject", en: "Subject", bn: "বিষয়", icon: "doc" },
+    { id: "details", en: "Notice & last day", bn: "নোটিশ ও শেষ দিন", icon: "calendar" },
+    { id: "reason", en: "Reason (optional)", bn: "কারণ (ঐচ্ছিক)", icon: "help" },
+    { id: "handover", en: "Handover", bn: "হস্তান্তর", icon: "swap" },
+    { id: "gratitude", en: "Thank you", bn: "ধন্যবাদ", icon: "heart" },
+    { id: "request", en: "Requests", bn: "অনুরোধ", icon: "list" },
+    { id: "signoff", en: "Sign-off", bn: "সমাপনী", icon: "pen" }
   ];
   function secDef(id) { for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].id === id) return SECTIONS[i]; return SECTIONS[0]; }
   function rowTitle(secId) {
@@ -243,33 +260,34 @@
 
   /* ---------------------------------------------------------------- editor tabs */
   var TABS = [
-    { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "content", en: "Content", bn: "বিষয়বস্তু" },
     { id: "customize", en: "Customize", bn: "সাজান" },
     { id: "ai", en: "Writing help", bn: "লেখার সাহায্য" }
   ];
   var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), barEl = $("#cvb-bar");
-  var step = 1; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 Writing help */
-  var collapsed = {}; /* section id -> true when collapsed in the Content tab */
-  var focusSec = null; /* section id to open expanded when entering the Content tab */
-  var drawerSec = null, pendingFocusK = null;
+  var step = 0; /* editor tab index: 0 Content, 1 Customize, 2 Writing help */
+  var senderOpen = false; /* inline sender form under the first row */
+  var drawerSec = null, drawerDraft = null, pendingFocusK = null;
 
   function renderTabs() {
-    stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
-    }).join("");
-    var done = doneCount();
-    if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
+    var s = "", i;
+    for (i = 0; i < TABS.length; i++) s += '<button type="button" class="cvb-tab' + (i === step ? " on" : "") + '" data-act="tab" data-step="' + i + '" aria-current="' + (i === step ? "true" : "false") + '">' + bi(TABS[i].en, TABS[i].bn) + "</button>";
+    var el = $("#cvb-steps");
+    if (el) el.innerHTML = s;
+    var bar = $("#cvb-bar");
+    if (bar) bar.style.display = "none";
+    var barWrap = document.querySelector(".cvb-bar-wrap");
+    if (barWrap) barWrap.style.display = "none";
   }
-  function secDoneForTab(i) { return i === 0 ? doneCount() === SECTIONS.length : i === 1 ? doneCount() > 0 : false; }
-
+  function go(i) {
+    step = Math.max(0, Math.min(TABS.length - 1, i));
+    renderTabs(); renderBody(); fitMinis(); fit();
+  }
   function renderBody(keepFocus) {
     var t = TABS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     var html = "";
-    if (t.id === "overview") html = overviewPane();
-    else if (t.id === "content") html = contentPane();
+    if (t.id === "content") html = contentPane();
     else if (t.id === "customize") html = customizePane();
     else html = aiPane();
     bodyEl.innerHTML = html;
@@ -277,61 +295,56 @@
     afterBody();
   }
 
-  /* ---------------------------------------------------------------- overview tab */
-  function overviewPane() {
-    var done = doneCount(), words = letterWords(state), last = lastWorkingDay(state);
-    var rows = SECTIONS.map(function (sd) {
-      var ok = secDone(sd.id);
-      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        (ok ? esc(rowTitle(sd.id) || "") : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
-    }).join("");
-    return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
-      '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
-      '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-prog"><i style="width:' + Math.round(100 * done / SECTIONS.length) + '%"></i></div>' +
-      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + words + "</b><span>" + bi("Letter words", "চিঠিতে শব্দ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + esc(last ? fmtDate(last) : "—") + "</b><span>" + bi("Last working day", "শেষ কর্মদিবস") + "</span></div></div>" +
-      '<div class="cvb-status" role="status"></div>' +
-      '<div class="cvb-ov-list">' + rows + "</div>" +
-      '<span class="cvb-lab">' + bi("Start from an example", "উদাহরণ থেকে শুরু করুন") + '</span>' +
-      '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0"><button type="button" data-act="preset" data-v="formal">' + L("Short & formal", "সংক্ষিপ্ত ও আনুষ্ঠানিক") + '</button><button type="button" data-act="preset" data-v="gratitude">' + L("With gratitude", "কৃতজ্ঞতাসহ") + '</button><button type="button" data-act="preset" data-v="short">' + L("Short notice", "কম নোটিশ") + '</button><button type="button" data-act="preset" data-v="email">' + L("Email version", "ইমেইল সংস্করণ") + "</button></div>" +
-      '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
-      '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
-      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
-      '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your letter is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "চিঠি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
-  }
-
   /* ---------------------------------------------------------------- content tab */
-  function profileCard() {
-    var sn = state.sender, nm = (sn.name || "").trim(), ttl = (sn.title || "").trim();
-    var contact = [sn.email, sn.phone].filter(Boolean).join(" · ");
-    var initials = nm ? nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase() : "";
-    return '<div class="cvb-profile"><div class="cvb-profile-img">' + esc(initials || "👤") + '</div>' +
-      '<div class="cvb-profile-t"><b>' + esc(nm || L("Your name", "আপনার নাম")) + "</b><span>" + esc(ttl || L("Add your job title", "আপনার পদবি যোগ করুন")) + "</span>" +
-      (contact ? "<span>" + esc(contact) + "</span>" : "") + '</div>' +
-      '<button type="button" class="cvb-profile-edit" data-act="open" data-sec="sender">' + L("Edit", "সম্পাদনা") + "</button></div>";
+  /* Right-hand status on a section row: the section's value, or Empty/Hidden. */
+  function countLabel(id) {
+    if (state.secShow[id] === false) return L("Hidden", "লুকানো");
+    if (!secDone(id)) return L("Empty", "খালি");
+    var t = String(rowTitle(id) || "").replace(/\s+/g, " ").trim();
+    return t.length > 48 ? t.slice(0, 48) + "…" : t;
+  }
+  function secRow(sd) {
+    var open = sd.id === "sender" && senderOpen;
+    var hidden = state.secShow[sd.id] === false;
+    return '<button type="button" class="cvb-sec-row' + (open ? " open" : "") + (hidden ? " off" : "") + '" data-act="sec-row" data-sec="' + sd.id + '" aria-expanded="' + (open ? "true" : "false") + '">'
+      + '<span class="cvb-sec-grip" aria-hidden="true">⋮⋮</span>'
+      + '<span class="cvb-sec-tile">' + iconSvg(sd.icon) + "</span>"
+      + '<span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>"
+      + '<span class="cvb-sec-count">' + esc(countLabel(sd.id)) + "</span>"
+      + '<span class="cvb-sec-chev" aria-hidden="true">›</span></button>';
+  }
+  function senderForm() {
+    var h = '<div class="cvb-inline-form" data-open="sender">';
+    h += fld("sender.name", "Full name", "পূর্ণ নাম", "Rahim Uddin", "রহিম উদ্দিন", { max: 80 });
+    h += fld("sender.title", "Job title", "পদবি", "Sales Executive", "সেলস এক্সিকিউটিভ", { max: 100 });
+    h += '<div class="cvb-grid">' + fld("sender.dept", "Department", "বিভাগ", "Sales Department", "বিক্রয় বিভাগ", {}) + fld("sender.empId", "Employee ID (optional)", "কর্মচারী আইডি (ঐচ্ছিক)", "EMP-1024", "EMP-1024", { max: 40 }) + "</div>";
+    h += '<div class="cvb-grid">' + fld("sender.email", "Email", "ইমেইল", "name@example.com", "name@example.com", { type: "email" }) + fld("sender.phone", "Phone", "ফোন", "01XXX-XXXXXX", "০১XXX-XXXXXX", { type: "tel", max: 40 }) + "</div>";
+    h += "</div>";
+    return h;
   }
   function contentPane() {
-    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it, then tap Edit to fill it in.", "সেকশন খুলতে ট্যাপ করুন, তারপর Edit চেপে লিখুন।") + "</p>" + profileCard();
+    var h = '<h2 class="cvb-h">' + bi("Sections", "সেকশনসমূহ") + "</h2>";
+    h += '<p class="cvb-tip">' + bi("Tap any section to add or edit details.", "যেকোনো সেকশনে ট্যাপ করলেই ডিটেইল যোগ বা এডিট করা যাবে।") + "</p>";
+    h += '<div class="cvb-sec-list">';
     SECTIONS.forEach(function (sd) {
-      var open = focusSec === sd.id || !collapsed[sd.id];
-      var hidden = state.secShow[sd.id] === false;
-      out += '<div class="cvb-sec' + (hidden ? " off" : "") + (secDone(sd.id) ? " done" : "") + '" data-sec="' + sd.id + '">' +
-        '<div class="cvb-sec-h"><button type="button" class="cvb-ic" data-act="collapse" data-sec="' + sd.id + '" aria-label="' + L("Open or close", "খুলুন বা বন্ধ করুন") + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + '</span><span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span></button>" +
-        '<button type="button" class="cvb-sec-eye' + (hidden ? " off" : "") + '" data-act="secEye" data-sec="' + sd.id + '" aria-label="' + L("Show or hide this section", "এই সেকশন দেখান বা লুকান") + '" aria-pressed="' + (!hidden) + '">' + (hidden ? "⊘" : "◉") + "</button></div>";
-      if (open) {
-        out += '<div class="cvb-sec-body"><button type="button" class="cvb-row" data-act="open" data-sec="' + sd.id + '"><span class="cvb-row-t">' + esc(rowTitle(sd.id)) + '</span><span class="cvb-row-e">' + L("Edit", "সম্পাদনা") + " →</span></button></div>";
-      }
-      out += "</div>";
+      h += secRow(sd);
+      if (sd.id === "sender" && senderOpen) h += senderForm();
     });
-    return out;
+    h += "</div>";
+    h += '<span class="cvb-lab">' + bi("Start from an example", "উদাহরণ থেকে শুরু করুন") + "</span>";
+    h += '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0"><button type="button" data-act="preset" data-v="formal">' + L("Short & formal", "সংক্ষিপ্ত ও আনুষ্ঠানিক") + '</button><button type="button" data-act="preset" data-v="gratitude">' + L("With gratitude", "কৃতজ্ঞতাসহ") + '</button><button type="button" data-act="preset" data-v="short">' + L("Short notice", "কম নোটিশ") + '</button><button type="button" data-act="preset" data-v="email">' + L("Email version", "ইমেইল সংস্করণ") + "</button></div>";
+    h += '<div id="cvb-saved" class="cvb-saved" hidden></div>';
+    h += '<div class="cvb-status" role="status"></div>';
+    h += '<p class="cvb-lognote" id="cvb-lognote"></p>';
+    h += '<div class="cvb-data"><button type="button" data-act="savefile">' + bi("Save to a file", "ফাইলে সংরক্ষণ") + "</button>";
+    h += '<button type="button" data-act="loadfile">' + bi("Open a saved file", "সংরক্ষিত ফাইল খুলুন") + "</button>";
+    h += '<button type="button" data-act="sample">' + bi("Fill with an example", "উদাহরণ দিয়ে পূরণ") + "</button>";
+    h += '<button type="button" class="cvb-quiet" data-act="clear">' + bi("Start over", "নতুন করে শুরু") + "</button></div>";
+    h += '<input type="file" id="cvb-file" accept="application/json,.json" hidden>';
+    h += '<p class="cvb-priv">' + bi("Your letter is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "চিঠি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
+    return h;
   }
 
-  /* ---------------------------------------------------------------- customize tab */
   /* ---------------------------------------------------------------- customize tab */
   /* Real A4-ratio template miniature: the tool's own sheet renderer at
      small scale, sample content in the user's current colour/font.
@@ -344,24 +357,19 @@
     } catch (e) { return thumb(t.id); }
   }
   function tplName() { for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === state.tpl) return bi(TEMPLATES[i].en, TEMPLATES[i].bn); return state.tpl; }
-  function colorLabel() {
-    var c = (state.color || "").toUpperCase();
-    var n = window.SHChrome ? SHChrome.colorName(c, false) : c;
-    var nb = window.SHChrome ? SHChrome.colorName(c, true) : c;
-    var name = bi(n, nb);
-    return name === c ? c : name + " · " + c;
-  }
-  function sizeName() { return { s: bi("Compact", "কমপ্যাক্ট"), m: bi("Standard", "স্ট্যান্ডার্ড"), l: bi("Large", "বড়") }[state.fs] || state.fs; }
   function customizePane() {
     var tp = TEMPLATES.map(function (t) {
       var mini = miniFor(t);
-      return '<button type="button" data-act="tpl" data-v="' + t.id + '"' + (state.tpl === t.id ? ' aria-pressed="true"' : "") + '><span class="cvb-mini"><span class="cvb-mini-in">' + mini + '</span></span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
+      var on = state.tpl === t.id;
+      return '<button type="button" class="cvb-tpl-btn' + (on ? " on" : "") + '" data-act="tpl" data-v="' + t.id + '"' + (on ? ' aria-pressed="true"' : "") + '><span class="cvb-mini"><span class="cvb-mini-in">' + mini + '</span></span><span class="cvb-tpl-tick" aria-hidden="true">✓</span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
     var swHtml;
     if (window.SHChrome) {
       swHtml = SHChrome.COLOR_GROUPS.map(function (g) {
         return '<div class="cvb-sw-group"><span>' + bi(g.en, g.bn) + '</span><div class="cvb-sw-grid">' + g.colors.map(function (c) {
-          var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
+          /* Plain-text colour name for the label: bi() HTML must never go
+             through esc() (it would read as literal <span> markup). */
+          var nm = L(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
           return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '" title="' + esc(nm) + " · " + c + '"></button>';
         }).join("") + "</div></div>";
       }).join("");
@@ -373,7 +381,7 @@
     var recents = window.SHChrome ? SHChrome.recentColors() : [];
     var extra = '<div class="cvb-sw-extra"><label class="cvb-sw-custom" title="' + esc(L("Pick any colour", "যেকোনো রং বেছে নিন")) + '">+<input type="color" id="cvb-color-custom" value="' + esc((state.color || "#1F62E8").toLowerCase()) + '" aria-label="' + esc(L("Custom colour", "নিজের রং")) + '"></label>' +
       (recents.length ? '<span class="cvb-sw-recent"><span>' + L("Recent", "সাম্প্রতিক") + "</span>" + recents.map(function (c) {
-        var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
+        var nm = L(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
         return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '"></button>';
       }).join("") + "</span>" : "") + "</div>";
     var fs = Object.keys(FONTS).map(function (k) {
@@ -382,23 +390,21 @@
     var sz = [["s", "Compact", "কমপ্যাক্ট", "12px"], ["m", "Standard", "স্ট্যান্ডার্ড", "13px"], ["l", "Large", "বড়", "14px"]].map(function (x) {
       return '<button type="button" class="cvb-size-btn" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '"><b>' + bi(x[1], x[2]) + "</b><span>" + esc(L("Text size", "লেখার আকার")) + "</span><i style=\"font-size:" + x[3] + "\">Aa · " + esc(L("Sample text", "নমুনা লেখা")) + "</i></button>";
     }).join("");
-    var lg = [["en", "English"], ["bn", "বাংলা"]].map(function (x) { return '<button type="button" data-act="letterLang" data-v="' + x[0] + '" aria-pressed="' + (state.letterLang === x[0]) + '">' + x[1] + "</button>"; }).join("");
-    return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your letter as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর চিঠি PDF হিসেবে সেভ করুন।") + "</p>" +
-      '<div class="cvb-grid">' +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Template", "টেমপ্লেট") + '</b><span class="cvb-sec-val">' + tplName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Colour", "রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + "</div>" +
-      '<div><div class="cvb-sec-head"><b>' + bi("Font", "ফন্ট") + '</b><span class="cvb-sec-val">' + bi(FONTS[state.font].en, FONTS[state.font].bn) + '</span></div><div class="cvb-font">' + fs + "</div></div>" +
-      '<div><div class="cvb-sec-head"><b>' + bi("Text size", "লেখার আকার") + '</b><span class="cvb-sec-val">' + sizeName() + '</span></div><div class="cvb-size">' + sz + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Heading language", "শিরোনামের ভাষা") + '</b><span class="cvb-sec-val">' + bi(state.letterLang === "bn" ? "Bangla" : "English", state.letterLang === "bn" ? "বাংলা" : "ইংরেজি") + '</span></div><div class="cvb-seg">' + lg + "</div></div>" +
-      '<div class="w2"><div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>" +
+    var lg = [["en", "English"], ["bn", "বাংলা"]].map(function (x) { return '<button type="button" class="cvb-seg-b' + (state.letterLang === x[0] ? " on" : "") + '" data-act="letterlang" data-v="' + x[0] + '" aria-pressed="' + (state.letterLang === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    return '<h2 class="cvb-h">' + bi("Templates", "টেমপ্লেটসমূহ") + '</h2><p class="cvb-tip">' + bi("Tap a template and the preview changes instantly.", "ট্যাপ করলেই প্রিভিউ বদলে যাবে।") + "</p>" +
+      '<div class="cvb-tpl" role="group" aria-label="Templates">' + tp + "</div>" +
+      '<div class="cvb-cust-h">' + bi("COLOUR", "রং") + '</div><div class="cvb-sw">' + swHtml + "</div>" + extra +
+      '<div class="cvb-cust-h">' + bi("FONT", "ফন্ট") + '</div><div class="cvb-font">' + fs + "</div>" +
+      '<div class="cvb-cust-h">' + bi("TEXT SIZE", "লেখার আকার") + '</div><div class="cvb-size">' + sz + "</div>" +
+      '<div class="cvb-cust-h">' + bi("HEADING LANGUAGE", "শিরোনামের ভাষা") + '</div><div class="cvb-seg" role="group">' + lg + "</div>" +
+      '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>" +
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-status" role="status"></div>' +
       '<p class="cvb-lognote" id="cvb-lognote"></p>' +
-      '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. Your letter is plain text inside, so it stays easy to read.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। চিঠির লেখা সাধারণ টেক্সট হিসেবে থাকে, তাই পড়তে সহজ।") + "</div></div>" +
-      '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<button type="button" class="cvb-quiet w2" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
-      '<p class="cvb-priv w2">' + bi("Your letter is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "চিঠি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
+      '<div class="cvb-howto">' + bi("In the print window choose “Save as PDF” as the printer and turn OFF “Headers and footers”. Your letter is plain text inside, so it stays easy to read.", "প্রিন্ট উইন্ডোতে প্রিন্টার হিসেবে “Save as PDF” বেছে নিন এবং “Headers and footers” বন্ধ করুন। চিঠির লেখা সাধারণ টেক্সট হিসেবে থাকে, তাই পড়তে সহজ।") + "</div>" +
+      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
+      '<p class="cvb-priv">' + bi("Your letter is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "চিঠি আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */
@@ -427,13 +433,13 @@
     return '<h2>' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Tone check", "ভাষার ধরন যাচাই") + "</h3>" +
       '<p class="cvb-ai-note">' + bi("A resignation letter should stay polite and formal. This flags informal or negative words. Tap a hit to open that field.", "পদত্যাগপত্র সবসময় ভদ্র ও আনুষ্ঠানিক হওয়া উচিত। এটি অনানুষ্ঠানিক বা নেতিবাচক শব্দ খুঁজে বের করে। কোনো ফলাফলে ট্যাপ করলে সেই ঘরটি খুলবে।") + "</p>" +
-      '<button type="button" class="btn btn-ghost" data-act="ai-tone">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + tone + "</div>" +
+      '<button type="button" class="cvb-btn ghost" data-act="ai-tone">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + tone + "</div>" +
       '<div class="cvb-ai"><h3>' + bi("Weak-word check", "দুর্বল শব্দ যাচাই") + "</h3>" +
       '<p class="cvb-ai-note">' + bi("Scans your thank-you, handover and reason text for vague words. Tap a hit to open that field.", "ধন্যবাদ, হস্তান্তর ও কারণের লেখায় অস্পষ্ট শব্দ খোঁজে। কোনো ফলাফলে ট্যাপ করলে সেই ঘরটি খুলবে।") + "</p>" +
-      '<button type="button" class="btn btn-ghost" data-act="ai-weak">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + weak + "</div>" +
+      '<button type="button" class="cvb-btn ghost" data-act="ai-weak">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + weak + "</div>" +
       '<div class="cvb-ai"><h3>' + bi("Length check", "দৈর্ঘ্য যাচাই") + "</h3>" +
       '<p class="cvb-ai-note">' + bi("A resignation letter should be short — under 200 words, on one page. Long paragraphs are flagged.", "পদত্যাগপত্র সংক্ষিপ্ত হওয়া উচিত — ২০০ শব্দের মধ্যে, এক পাতায়। লম্বা অনুচ্ছেদগুলো দেখিয়ে দেওয়া হয়।") + "</p>" +
-      '<button type="button" class="btn btn-ghost" data-act="ai-length">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + len + "</div>";
+      '<button type="button" class="cvb-btn ghost" data-act="ai-length">' + bi("Check now", "এখনই যাচাই করুন") + "</button>" + len + "</div>";
   }
 
   /* ---------------------------------------------------------------- form fields + drawer */
@@ -444,88 +450,146 @@
     else tag = '<input type="' + (o.type || "text") + '"' + attrs + ' value="' + esc(v) + '" placeholder="' + esc(L(phEn || "", phBn || "")) + '" maxlength="' + (o.max || 160) + '" autocomplete="off">';
     return '<label class="cvb-f' + (o.w2 ? " w2" : "") + '"><span>' + bi(en, bn) + "</span>" + tag + (o.hint ? "<small>" + bi(o.hint[0], o.hint[1]) + "</small>" : "") + "</label>";
   }
-  function selFld(path, en, bn, opts) {
-    var v = getp(path);
-    var o = opts.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (v === x[0] ? " selected" : "") + ">" + esc(L(x[1], x[2])) + "</option>"; }).join("");
-    return '<label class="cvb-f"><span>' + bi(en, bn) + '</span><select data-k="' + path + '">' + o + "</select></label>";
+  /* Draft-bound fields (drawer). data-kd="<slice key>" — drafts are copies of
+     one section's fields; they are committed to state only on Done, never on
+     input, so Cancel / X / scrim / Escape discards them. */
+  function draftGet(k) { return drawerDraft && drawerDraft.data ? drawerDraft.data[k] : ""; }
+  function draftSet(k, v) { if (drawerDraft) drawerDraft.data[k] = v; }
+  function dfld(path, en, bn, phEn, phBn, o) {
+    o = o || {};
+    var v = draftGet(path), tag, attrs = ' data-kd="' + path + '"';
+    if (o.ta) tag = '<textarea rows="' + (o.rows || 4) + '"' + attrs + ' placeholder="' + esc(L(phEn || "", phBn || "")) + '" maxlength="' + (o.max || 1500) + '">' + esc(v) + "</textarea>";
+    else tag = '<input type="' + (o.type || "text") + '"' + attrs + ' value="' + esc(v) + '" placeholder="' + esc(L(phEn || "", phBn || "")) + '" maxlength="' + (o.max || 160) + '" autocomplete="off">';
+    return '<label class="cvb-f' + (o.w2 ? " w2" : "") + '"><span>' + bi(en, bn) + "</span>" + tag + (o.hint ? "<small>" + bi(o.hint[0], o.hint[1]) + "</small>" : "") + "</label>";
   }
-  function chkFld(path, en, bn) {
-    return '<label class="cvb-chk w2"><input type="checkbox" data-k="' + path + '"' + (getp(path) ? " checked" : "") + "> " + bi(en, bn) + "</label>";
+  function dselFld(path, en, bn, opts) {
+    var v = draftGet(path);
+    var o = opts.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (v === x[0] ? " selected" : "") + ">" + esc(L(x[1], x[2])) + "</option>"; }).join("");
+    return '<label class="cvb-f"><span>' + bi(en, bn) + '</span><select data-kd="' + path + '">' + o + "</select></label>";
+  }
+  function dchkFld(path, en, bn) {
+    return '<label class="cvb-chk w2"><input type="checkbox" data-kd="' + path + '"' + (draftGet(path) ? " checked" : "") + "> " + bi(en, bn) + "</label>";
+  }
+  /* One flat slice per section (the sender slice is state.sender itself). */
+  function sectionSlice(secId) {
+    if (secId === "date") return { date: state.date };
+    if (secId === "recipient") return JSON.parse(JSON.stringify(state.recipient));
+    if (secId === "subject") return { subject: state.subject, emailVersion: state.emailVersion };
+    if (secId === "details") return { notice: state.notice, customDate: state.customDate, waiver: state.waiver, waiverDate: state.waiverDate };
+    if (secId === "reason") return { reason: state.reason, reasonText: state.reasonText };
+    if (secId === "handover") return JSON.parse(JSON.stringify(state.handover));
+    if (secId === "gratitude") return { gratitude: state.gratitude };
+    if (secId === "request") return { reqRelieving: state.reqRelieving, reqExperience: state.reqExperience, reqNote: state.reqNote };
+    if (secId === "signoff") return { signoff: state.signoff, sigName: state.sigName };
+    return {};
+  }
+  function commitDraft() {
+    if (!drawerDraft) return;
+    var d = drawerDraft.data, secId = drawerDraft.secId;
+    if (secId === "date") state.date = d.date;
+    else if (secId === "recipient") state.recipient = d;
+    else if (secId === "subject") { state.subject = d.subject; state.emailVersion = d.emailVersion; }
+    else if (secId === "details") { state.notice = d.notice; state.customDate = d.customDate; state.waiver = d.waiver; state.waiverDate = d.waiverDate; }
+    else if (secId === "reason") { state.reason = d.reason; state.reasonText = d.reasonText; }
+    else if (secId === "handover") state.handover = d;
+    else if (secId === "gratitude") state.gratitude = d.gratitude;
+    else if (secId === "request") { state.reqRelieving = d.reqRelieving; state.reqExperience = d.reqExperience; state.reqNote = d.reqNote; }
+    else if (secId === "signoff") { state.signoff = d.signoff; state.sigName = d.sigName; }
+  }
+  /* Drawer subtitles (concept wording). bi() is HTML — it is inserted as
+     HTML below, never through esc() and never via textContent. */
+  var DRAWER_SUB = {
+    date: ["The day you hand in the letter.", "যেদিন চিঠিটি দিচ্ছেন।"],
+    recipient: ["Your manager or HR.", "আপনার ম্যানেজার বা এইচআর।"],
+    subject: ["What the letter is about.", "চিঠিটি কী বিষয়ে।"],
+    details: ["Notice period and your last working day.", "নোটিশের মেয়াদ ও শেষ কর্মদিবস।"],
+    reason: ["Why you are leaving — short and polite.", "কেন চলে যাচ্ছেন — সংক্ষেপে ও ভদ্রভাবে।"],
+    handover: ["Who takes over your work.", "আপনার কাজ কে নেবে।"],
+    gratitude: ["One short thank-you paragraph.", "একটি ছোট ধন্যবাদের অনুচ্ছেদ।"],
+    request: ["What you need before you leave.", "যাওয়ার আগে যা যা দরকার।"],
+    signoff: ["How the letter ends.", "চিঠিটি কীভাবে শেষ হবে।"]
+  };
+  function drawerSub(secId) { var s = DRAWER_SUB[secId]; return s ? bi(s[0], s[1]) : ""; }
+  function visRow(secId) {
+    var shown = state.secShow[secId] !== false;
+    return '<label class="cvb-vis"><input type="checkbox" class="cvb-vis-cb" data-sec="' + secId + '"' + (shown ? " checked" : "") + '><span>' + bi("Show in letter", "চিঠিতে দেখান") + "</span></label>";
   }
   function drawerFields(secId) {
-    if (secId === "sender") {
-      return fld("sender.name", "Full name", "পূর্ণ নাম", "Rahim Uddin", "রহিম উদ্দিন", { w2: true, max: 80 }) +
-        fld("sender.title", "Job title", "পদবি", "Sales Executive", "সেলস এক্সিকিউটিভ", { w2: true, max: 100 }) +
-        fld("sender.dept", "Department", "বিভাগ", "Sales Department", "বিক্রয় বিভাগ", {}) +
-        fld("sender.empId", "Employee ID (optional)", "কর্মচারী আইডি (ঐচ্ছিক)", "EMP-1024", "EMP-1024", { max: 40 }) +
-        fld("sender.email", "Email", "ইমেইল", "name@example.com", "name@example.com", { type: "email" }) +
-        fld("sender.phone", "Phone", "ফোন", "01XXX-XXXXXX", "০১XXX-XXXXXX", { type: "tel", max: 40 });
-    }
     if (secId === "date") {
-      return fld("date", "Letter date", "চিঠির তারিখ", "", "", { type: "date", w2: true, hint: ["Usually today — the day you hand in the letter.", "সাধারণত আজকের তারিখ — যেদিন চিঠিটি দিচ্ছেন।"] });
+      return dfld("date", "Letter date", "চিঠির তারিখ", "", "", { type: "date", w2: true, hint: ["Usually today — the day you hand in the letter.", "সাধারণত আজকের তারিখ — যেদিন চিঠিটি দিচ্ছেন।"] });
     }
     if (secId === "recipient") {
-      return fld("recipient.name", "Manager's name", "ম্যানেজারের নাম", "Karim Ahmed", "করিম আহমেদ", { w2: true, max: 80 }) +
-        fld("recipient.title", "Manager's title", "ম্যানেজারের পদবি", "Branch Manager", "ব্রাঞ্চ ম্যানেজার", {}) +
-        fld("recipient.company", "Company", "প্রতিষ্ঠান", "ABC Trading Ltd.", "এবিসি ট্রেডিং লিমিটেড", { w2: true, max: 120 }) +
-        fld("recipient.address", "Company address", "প্রতিষ্ঠানের ঠিকানা", "House 12, Road 5, Dhanmondi, Dhaka", "বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা", { w2: true, ta: true, rows: 2, max: 300 });
+      return dfld("name", "Manager's name", "ম্যানেজারের নাম", "Karim Ahmed", "করিম আহমেদ", { w2: true, max: 80 }) +
+        dfld("title", "Manager's title", "ম্যানেজারের পদবি", "Branch Manager", "ব্রাঞ্চ ম্যানেজার", {}) +
+        dfld("company", "Company", "প্রতিষ্ঠান", "ABC Trading Ltd.", "এবিসি ট্রেডিং লিমিটেড", { w2: true, max: 120 }) +
+        dfld("address", "Company address", "প্রতিষ্ঠানের ঠিকানা", "House 12, Road 5, Dhanmondi, Dhaka", "বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা", { w2: true, ta: true, rows: 2, max: 300 });
     }
     if (secId === "subject") {
-      return fld("subject", "Subject", "বিষয়", "Resignation from the position of Sales Executive", "সেলস এক্সিকিউটিভ পদ থেকে পদত্যাগ", { w2: true, max: 200, hint: ["Leave empty and the letter uses your job title: “Resignation from the position of …”.", "খালি রাখলে চিঠি আপনার পদবি ব্যবহার করবে: “Resignation from the position of …”।"] }) +
-        chkFld("emailVersion", "Email version — send as email, not a printed letter", "ইমেইল সংস্করণ — ছাপানো চিঠি নয়, ইমেইল হিসেবে পাঠান");
+      return dfld("subject", "Subject", "বিষয়", "Resignation from the position of Sales Executive", "সেলস এক্সিকিউটিভ পদ থেকে পদত্যাগ", { w2: true, max: 200, hint: ["Leave empty and the letter uses your job title: “Resignation from the position of …”.", "খালি রাখলে চিঠি আপনার পদবি ব্যবহার করবে: “Resignation from the position of …”।"] }) +
+        dchkFld("emailVersion", "Email version — send as email, not a printed letter", "ইমেইল সংস্করণ — ছাপানো চিঠি নয়, ইমেইল হিসেবে পাঠান");
     }
     if (secId === "details") {
-      var last = lastWorkingDay(state);
+      var last = lastWorkingDay({ date: state.date, notice: draftGet("notice"), customDate: draftGet("customDate") });
       var out = '<p class="cvb-sec-note w2">' + bi("In Bangladesh, a permanent worker resigns on 60 days' written notice (Labour Act s.27). Check your appointment letter — your contract may say something else.", "বাংলাদেশে স্থায়ী কর্মী ৬০ দিনের লিখিত নোটিশে পদত্যাগ করেন (শ্রম আইন ধারা ২৭)। আপনার নিয়োগপত্র দেখে নিন — আপনার চুক্তিতে অন্য কিছু থাকতে পারে।") + "</p>" +
-        selFld("notice", "Notice period", "নোটিশের মেয়াদ", NOTICE_OPTS);
-      if (state.notice === "custom") out += fld("customDate", "Last working day", "শেষ কর্মদিবস", "", "", { type: "date", w2: true });
+        dselFld("notice", "Notice period", "নোটিশের মেয়াদ", NOTICE_OPTS);
+      if (draftGet("notice") === "custom") out += dfld("customDate", "Last working day", "শেষ কর্মদিবস", "", "", { type: "date", w2: true });
       out += '<p class="cvb-sec-note w2">' + bi("Last working day: ", "শেষ কর্মদিবস: ") + "<b>" + esc(last ? fmtDate(last) : "—") + "</b></p>";
-      out += chkFld("waiver", "Ask to waive the remaining notice (short notice)", "বাকি নোটিশ মওকুফ চান (কম নোটিশ)");
-      if (state.waiver) out += fld("waiverDate", "My new role starts on", "নতুন চাকরি শুরু হচ্ছে", "", "", { type: "date", w2: true, hint: ["The letter asks to waive the remaining notice because your new role starts on this date.", "চিঠিতে বাকি নোটিশ মওকুফ চাওয়া হবে, কারণ এই তারিখে আপনার নতুন চাকরি শুরু হচ্ছে।"] });
+      out += dchkFld("waiver", "Ask to waive the remaining notice (short notice)", "বাকি নোটিশ মওকুফ চান (কম নোটিশ)");
+      if (draftGet("waiver")) out += dfld("waiverDate", "My new role starts on", "নতুন চাকরি শুরু হচ্ছে", "", "", { type: "date", w2: true, hint: ["The letter asks to waive the remaining notice because your new role starts on this date.", "চিঠিতে বাকি নোটিশ মওকুফ চাওয়া হবে, কারণ এই তারিখে আপনার নতুন চাকরি শুরু হচ্ছে।"] });
       return out;
     }
     if (secId === "reason") {
-      var out2 = selFld("reason", "Reason for leaving", "চলে যাওয়ার কারণ", REASON_OPTS);
-      if (state.reason === "custom") out2 += fld("reasonText", "Your reason", "আপনার কারণ", "I am relocating to another city.", "আমি অন্য শহরে চলে যাচ্ছি।", { w2: true, ta: true, rows: 2, max: 300 });
+      var out2 = dselFld("reason", "Reason for leaving", "চলে যাওয়ার কারণ", REASON_OPTS);
+      if (draftGet("reason") === "custom") out2 += dfld("reasonText", "Your reason", "আপনার কারণ", "I am relocating to another city.", "আমি অন্য শহরে চলে যাচ্ছি।", { w2: true, ta: true, rows: 2, max: 300 });
       out2 += '<p class="cvb-sec-note w2">' + bi("Keep it short and polite. Do not name your new company or give detailed reasons.", "সংক্ষেপে ও ভদ্রভাবে লিখুন। নতুন প্রতিষ্ঠানের নাম দেবেন না, বিস্তারিত কারণও নয়।") + "</p>";
       return out2;
     }
     if (secId === "handover") {
-      return fld("handover.to", "Hand over to", "যার কাছে হস্তান্তর করবেন", "Karim Ahmed", "করিম আহমেদ", { w2: true, max: 80 }) +
-        fld("handover.tasks", "Pending tasks — a short summary", "বাকি কাজ — সংক্ষেপে", "I am preparing handover notes for my current accounts…", "বর্তমান অ্যাকাউন্টগুলোর হস্তান্তর নোট তৈরি করছি…", { w2: true, ta: true, rows: 4, max: 1200 });
+      return dfld("to", "Hand over to", "যার কাছে হস্তান্তর করবেন", "Karim Ahmed", "করিম আহমেদ", { w2: true, max: 80 }) +
+        dfld("tasks", "Pending tasks — a short summary", "বাকি কাজ — সংক্ষেপে", "I am preparing handover notes for my current accounts…", "বর্তমান অ্যাকাউন্টগুলোর হস্তান্তর নোট তৈরি করছি…", { w2: true, ta: true, rows: 4, max: 1200 });
     }
     if (secId === "gratitude") {
-      return fld("gratitude", "Thank-you paragraph", "ধন্যবাদের অনুচ্ছেদ", "Thank you for the opportunities and support during my time here…", "এখানে থাকার সময় সুযোগ ও সহায়তার জন্য ধন্যবাদ…", { w2: true, ta: true, rows: 5, max: 1500, hint: ["One short paragraph is enough. Thank your manager and the team.", "একটি ছোট অনুচ্ছেদই যথেষ্ট। ম্যানেজার ও দলকে ধন্যবাদ জানান।"] });
+      return dfld("gratitude", "Thank-you paragraph", "ধন্যবাদের অনুচ্ছেদ", "Thank you for the opportunities and support during my time here…", "এখানে থাকার সময় সুযোগ ও সহায়তার জন্য ধন্যবাদ…", { w2: true, ta: true, rows: 5, max: 1500, hint: ["One short paragraph is enough. Thank your manager and the team.", "একটি ছোট অনুচ্ছেদই যথেষ্ট। ম্যানেজার ও দলকে ধন্যবাদ জানান।"] });
     }
     if (secId === "request") {
-      return chkFld("reqRelieving", "Relieving letter", "রিলিজিং লেটার") +
-        chkFld("reqExperience", "Experience certificate", "অভিজ্ঞতার সনদ") +
-        fld("reqNote", "Extra request (optional)", "অতিরিক্ত অনুরোধ (ঐচ্ছিক)", "Please confirm my final settlement within 30 working days.", "অনুগ্রহ করে ৩০ কর্মদিবসের মধ্যে চূড়ান্ত নিষ্পত্তি নিশ্চিত করুন।", { w2: true, ta: true, rows: 2, max: 300 });
+      return dchkFld("reqRelieving", "Relieving letter", "রিলিজিং লেটার") +
+        dchkFld("reqExperience", "Experience certificate", "অভিজ্ঞতার সনদ") +
+        dfld("reqNote", "Extra request (optional)", "অতিরিক্ত অনুরোধ (ঐচ্ছিক)", "Please confirm my final settlement within 30 working days.", "অনুগ্রহ করে ৩০ কর্মদিবসের মধ্যে চূড়ান্ত নিষ্পত্তি নিশ্চিত করুন।", { w2: true, ta: true, rows: 2, max: 300 });
     }
     if (secId === "signoff") {
-      return selFld("signoff", "Sign-off", "সমাপনী", SIGNOFF_OPTS) +
-        fld("sigName", "Signature name", "স্বাক্ষরের নাম", "Rahim Uddin", "রহিম উদ্দিন", { w2: true, max: 80, hint: ["Leave empty to use your name.", "খালি রাখলে আপনার নাম ব্যবহৃত হবে।"] });
+      return dselFld("signoff", "Sign-off", "সমাপনী", SIGNOFF_OPTS) +
+        dfld("sigName", "Signature name", "স্বাক্ষরের নাম", "Rahim Uddin", "রহিম উদ্দিন", { w2: true, max: 80, hint: ["Leave empty to use your name.", "খালি রাখলে আপনার নাম ব্যবহৃত হবে।"] });
     }
     return "";
   }
-  function openDrawer(secId) {
+  function openDrawer(secId, keepDraft) {
+    var savedDraft = keepDraft ? drawerDraft : null;
     closeDrawer();
     drawerSec = secId;
+    if (!keepDraft) drawerDraft = { secId: secId, data: sectionSlice(secId) };
+    else if (savedDraft) drawerDraft = savedDraft;
     var sd = secDef(secId);
-    var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Content", "বিষয়বস্তু") + '</button><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId)) + '</h3></div>' +
-      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId) + "</div></div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    var title = bi(sd.en, sd.bn), sub = drawerSub(secId);
+    var h = '<div class="cvb-drawer-handle" aria-hidden="true"></div>';
+    h += '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + title + "</h3>" + (sub ? "<p>" + sub + "</p>" : "") + '</div><button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>';
+    h += '<div class="cvb-drawer-body">' + visRow(secId) + drawerFields(secId) + "</div>";
+    h += '<div class="cvb-drawer-foot"><button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-done">' + L("Done", "সম্পন্ন") + "</button></div>";
+    var dr = document.createElement("div");
+    dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
+    dr.innerHTML = h;
+    var scrim = document.createElement("div");
+    scrim.className = "cvb-scrim"; scrim.setAttribute("data-act", "drawer-close");
+    root.appendChild(scrim);
     root.appendChild(dr);
-    if (pendingFocusK) { var f = dr.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
+    if (pendingFocusK) { var f = dr.querySelector('[data-kd="' + pendingFocusK + '"], [data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
   }
-  function renderDrawer() { if (drawerSec) { var keep = drawerSec; closeDrawer(); openDrawer(keep); } }
+  function renderDrawer() { if (drawerSec) openDrawer(drawerSec, true); }
   function closeDrawer() {
-    drawerSec = null;
-    $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
+    drawerSec = null; drawerDraft = null;
+    var d = root.querySelector(".cvb-drawer"); if (d) d.remove();
+    var s = root.querySelector(".cvb-scrim"); if (s) s.remove();
   }
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) closeDrawer(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) { closeDrawer(); changed(false); } });
 
   /* ---------------------------------------------------------------- view + tabs */
   var cvbEl = $("#cvb");
@@ -533,12 +597,6 @@
     cvbEl.setAttribute("data-view", v);
     [].forEach.call(document.querySelectorAll("#cvb-tabs [data-view]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === v ? "true" : "false"); });
     if (v === "preview") { fit(); var t = $("#cvb-tabs"); if (t && window.innerWidth <= 1020) window.scrollTo({ top: Math.max(0, cvbEl.getBoundingClientRect().top + window.pageYOffset - 76), behavior: "auto" }); }
-  }
-  function go(i) {
-    step = Math.max(0, Math.min(TABS.length - 1, i));
-    renderTabs(); renderBody();
-    var top = $("#cvb-top");
-    if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 76; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }
   }
 
   /* ---------------------------------------------------------------- template thumbnails */
@@ -667,6 +725,8 @@
       var sample = isEmpty();
       sheetWrap.innerHTML = buildLetter(sample ? SAMPLE_VIEW() : state, sample);
       pvNote.textContent = sample ? L("Example preview. Start typing to make it yours.", "এটি উদাহরণ। লিখতে শুরু করলেই আপনার চিঠি দেখাবে।") : L("Live preview (A4)", "লাইভ প্রিভিউ (A4)");
+      var tp = $("#cvb-tplname");
+      if (tp) tp.innerHTML = tplName();
       fit();
     });
   }
@@ -678,7 +738,21 @@
     var h = sheetWrap.offsetHeight * k;
     stage.style.height = (h + 28) + "px";
   }
+  /* Miniature fit: the A4 sheet inside a template miniature is 794px wide.
+     Scale it to the miniature box's real width so it never clips left or
+     right. Falls back to the CSS --ms scale when the box has no layout yet
+     (hidden tab / jsdom). */
+  function fitMinis() {
+    $$(".cvb-mini", root).forEach(function (box) {
+      var inner = box.querySelector(".cvb-mini-in");
+      if (!inner) return;
+      var w = box.clientWidth;
+      if (!w) return;
+      inner.style.transform = "translateX(-50%) scale(" + (w / 794).toFixed(4) + ")";
+    });
+  }
   window.addEventListener("resize", fit);
+  window.addEventListener("resize", fitMinis);
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
 
   /* ---------------------------------------------------------------- Writing-help tab logic — simple on-device checks, no network. */
@@ -712,10 +786,31 @@
   }
 
   /* ---------------------------------------------------------------- events */
-  function msg(t, kind) { var m = $("#cvb-msg"); if (m) { m.textContent = t || ""; m.className = "cvb-msg" + (kind ? " " + kind : ""); } }
+  /* Toast (concept style). z-index sits below the scrim/drawer, so it can
+     never cover a drawer footer on mobile. */
+  function showToast(text) {
+    var t = root.querySelector(".cvb-toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.className = "cvb-toast";
+      t.setAttribute("role", "status");
+      root.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { t.classList.remove("show"); }, 3600);
+  }
+  function msg(t) { showToast(t); }
   function onInput(e) {
     var t = e.target;
     if (t.id === "cvb-color-custom") { state.color = t.value; renderCV(); return; }
+    var kd = t.getAttribute && t.getAttribute("data-kd");
+    if (kd) {
+      draftSet(kd, t.type === "checkbox" ? t.checked : t.value);
+      if (t.type === "checkbox" || t.tagName === "SELECT") renderDrawer();
+      return;
+    }
     var k = t.getAttribute && t.getAttribute("data-k");
     if (!k) return;
     var val = t.type === "checkbox" ? t.checked : t.value;
@@ -728,41 +823,44 @@
     var t = e.target;
     if (t.id === "cvb-file" && t.files && t.files[0]) readFile(t.files[0]);
     else if (t.id === "cvb-color-custom") { state.color = t.value; if (window.SHChrome) SHChrome.addRecentColor(t.value); changed(true); }
+    else if (t.classList && t.classList.contains("cvb-vis-cb")) { var sec = t.getAttribute("data-sec"); if (sec) { state.secShow[sec] = t.checked; changed(false); } }
     else if (t.tagName === "SELECT") onInput(e);
   });
 
   root.addEventListener("click", function (e) {
-    var g = e.target.closest("[data-go]");
-    if (g) { go(+g.getAttribute("data-go")); return; }
-    var row = e.target.closest && e.target.closest(".cvb-row[data-sec]");
-    var b = e.target.closest("[data-act]");
-    if (row && !b) { openDrawer(row.getAttribute("data-sec")); return; }
-    if (!b) return;
-    var act = b.getAttribute("data-act"), v = b.getAttribute("data-v");
-    var sec = b.getAttribute("data-sec");
-    if (act === "view") { closeDrawer(); setView(v); return; }
-    if (act === "addcontent") { toggleAddSheet(); return; }
-    if (act === "ov-sec") { closeAddSheet(); focusSec = sec; collapsed[sec] = false; go(1); return; }
-    if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
-    if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
-    if (act === "open") { openDrawer(sec); return; }
-    if (act === "drawer-close" || act === "drawer-done") { closeDrawer(); changed(false); return; }
-    if (act === "tpl") { state.tpl = v; changed(true); return; }
-    if (act === "color") { state.color = v; changed(true); return; }
-    if (act === "font") { state.font = v; changed(true); return; }
-    if (act === "fs") { state.fs = v; changed(true); return; }
-    if (act === "letterLang") { state.letterLang = v; changed(true); return; }
-    if (act === "ai-tone") { runAiTone(); return; }
-    if (act === "ai-weak") { runAiWeak(); return; }
-    if (act === "ai-length") { runAiLength(); return; }
-    if (act === "ai-goto") { pendingFocusK = b.getAttribute("data-k"); go(1); openDrawer(sec); return; }
-    if (act === "pdf") printCV();
-    else if (act === "savefile") saveFile();
-    else if (act === "loadprofile") fromProfile();
-    else if (act === "loadfile") { var f = $("#cvb-file"); if (f) f.click(); }
-    else if (act === "sample") { var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, letterLang: state.letterLang }; state = clean(presetData("formal")); for (var k2 in keep) state[k2] = keep[k2]; closeDrawer(); changed(true); }
-    else if (act === "preset") { var keepP = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, letterLang: state.letterLang }; state = clean(presetData(v)); for (var k3 in keepP) state[k3] = keepP[k3]; closeDrawer(); changed(true); }
-    else if (act === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); closeDrawer(); changed(true); } }
+    var el = e.target.closest("[data-act]");
+    if (!el || !root.contains(el)) return;
+    var a = el.getAttribute("data-act");
+    if (a === "tab") { go(+el.getAttribute("data-step")); return; }
+    if (a === "sec-row") {
+      var sec = el.getAttribute("data-sec");
+      if (sec === "sender") {
+        senderOpen = !senderOpen;
+        renderBody(true);
+        if (senderOpen && window.innerWidth > 900) { var f = root.querySelector('[data-k="sender.name"]'); if (f && f.focus) f.focus(); }
+      } else openDrawer(sec);
+      return;
+    }
+    if (a === "drawer-close") { closeDrawer(); changed(true); return; }
+    if (a === "drawer-done") { commitDraft(); closeDrawer(); changed(true); return; }
+    if (a === "tpl") { state.tpl = el.getAttribute("data-v"); changed(true); return; }
+    if (a === "color") { state.color = el.getAttribute("data-v"); changed(true); return; }
+    if (a === "font") { state.font = el.getAttribute("data-v"); changed(true); return; }
+    if (a === "fs") { state.fs = el.getAttribute("data-v"); changed(true); return; }
+    if (a === "letterlang") { state.letterLang = el.getAttribute("data-v"); changed(true); return; }
+    if (a === "ai-tone") { runAiTone(); return; }
+    if (a === "ai-weak") { runAiWeak(); return; }
+    if (a === "ai-length") { runAiLength(); return; }
+    if (a === "ai-goto") { pendingFocusK = el.getAttribute("data-k"); go(0); openDrawer(el.getAttribute("data-sec")); return; }
+    if (a === "pdf") { printCV(); return; }
+    if (a === "preview") { var pv = root.querySelector(".cvb-pv"); if (pv && pv.scrollIntoView) pv.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (a === "savefile") { saveFile(); return; }
+    if (a === "loadprofile") { fromProfile(); return; }
+    if (a === "loadfile") { var fi = $("#cvb-file"); if (fi) fi.click(); return; }
+    if (a === "sample") { var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, letterLang: state.letterLang }; state = clean(presetData("formal")); for (var k2 in keep) state[k2] = keep[k2]; senderOpen = false; closeDrawer(); changed(true); return; }
+    if (a === "preset") { var keepP = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, letterLang: state.letterLang }; state = clean(presetData(el.getAttribute("data-v"))); for (var k3 in keepP) state[k3] = keepP[k3]; senderOpen = false; closeDrawer(); changed(true); return; }
+    if (a === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); senderOpen = false; closeDrawer(); changed(true); } return; }
+    if (a === "view") { setView(el.getAttribute("data-v") || "edit"); return; }
   });
   function changed(rebuild) { save(); scheduleAutosave(); if (rebuild) renderBody(); renderTabs(); renderCV(); }
 
@@ -886,33 +984,54 @@
 
   /* ---------------------------------------------------------------- start */
   var state = blank();
-  /* ---- persistent header, mobile action bar, deep link ---- */
-  function renderHead() {
-    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
-    var h = document.createElement("div"); h.className = "cvb-head";
-    h.innerHTML = '<span class="cvb-head-t">' + bi("Resignation Letter", "পদত্যাগপত্র") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>";
-    panel.insertBefore(h, panel.firstChild);
+  /* Floating round Download + Preview buttons (right side, all tabs). */
+  function renderFloat() {
+    if (root.querySelector(".cvb-float")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cvb-float";
+    wrap.innerHTML = '<button type="button" class="cvb-float-b primary" data-act="pdf" aria-label="' + esc(L("Download PDF", "PDF ডাউনলোড")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20.5h16"/></svg></button>'
+      + '<button type="button" class="cvb-float-b" data-act="preview" aria-label="' + esc(L("Preview", "প্রিভিউ")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    root.appendChild(wrap);
   }
-  function renderMbar() {
-    if (cvbEl.querySelector(".cvb-mbar")) return;
-    var m = document.createElement("div"); m.className = "cvb-mbar";
-    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
-      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
-      '<button type="button" class="cvb-mbar-add" data-act="addcontent">+ ' + bi("Add Content", "কনটেন্ট যোগ করুন") + "</button>";
-    cvbEl.appendChild(m);
+  /* Preview meta row: PREVIEW label + sample/your-letter pill + template pill.
+     Removes the template's Download PDF button (the floating button replaces
+     it). Keeps the #cvb-pvnote element so the renderCV reference stays live. */
+  function renderPvBar() {
+    var bar = root.querySelector(".cvb-pv-bar");
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="pdf"]');
+    if (btn) btn.remove();
+    if (!bar.querySelector(".cvb-pv-label")) {
+      var lab = document.createElement("span");
+      lab.className = "cvb-pv-label";
+      lab.textContent = "PREVIEW";
+      bar.insertBefore(lab, bar.firstChild);
+    }
+    if (!$("#cvb-tplname")) {
+      var pill = document.createElement("span");
+      pill.id = "cvb-tplname";
+      pill.className = "cvb-pv-pill";
+      bar.appendChild(pill);
+    }
+    if (pvNote) pvNote.className = "cvb-pv-pill";
   }
-  function closeAddSheet() { var s = root.querySelector(".cvb-addsheet"); if (s) s.remove(); }
-  function toggleAddSheet() {
-    var s = root.querySelector(".cvb-addsheet");
-    if (s) { s.remove(); return; }
-    var list = SECTIONS.map(function (sd) {
-      return '<button type="button" data-act="ov-sec" data-sec="' + sd.id + '"><span>' + sd.icon + "</span> " + bi(sd.en, sd.bn) + "</button>";
-    }).join("");
-    var sh = document.createElement("div"); sh.className = "cvb-addsheet";
-    sh.innerHTML = "<h3>" + bi("Add content", "কনটেন্ট যোগ করুন") + '</h3><div class="cvb-addsheet-list">' + list + '</div><button type="button" class="cvb-addsheet-x" data-act="addcontent">' + L("Close", "বন্ধ করুন") + "</button>";
-    root.appendChild(sh);
+  /* Concept fonts (Manrope + Noto Sans Bengali), graceful fallback to the
+     site fonts (DM Sans / Anek Bangla) if the CDN is unreachable. */
+  function injectFonts() {
+    if (document.querySelector("link[data-cvb-fonts]")) return;
+    var l1 = document.createElement("link");
+    l1.setAttribute("data-cvb-fonts", "");
+    l1.rel = "preconnect"; l1.href = "https://fonts.googleapis.com";
+    var l2 = document.createElement("link");
+    l2.rel = "preconnect"; l2.href = "https://fonts.gstatic.com"; l2.crossOrigin = "";
+    var l3 = document.createElement("link");
+    l3.setAttribute("data-cvb-fonts", "");
+    l3.rel = "stylesheet";
+    l3.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l1); document.head.appendChild(l2); document.head.appendChild(l3);
   }
-  /* ?section=recipient opens the tool with that section's drawer open (profile deep link). */
+  /* ?section=sender expands the inline sender form; any other section opens
+     its drawer (profile deep link). */
   function deepLink() {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -920,13 +1039,21 @@
       if (!sec) return;
       var sd = secDef(sec);
       if (!sd || sd.id !== sec) return;
-      go(1);
+      go(0);
+      if (sec === "sender") { senderOpen = true; renderBody(); return; }
       openDrawer(sec);
     } catch (e) {}
   }
 
+  injectFonts();
   load();
-  renderHead(); renderMbar(); renderTabs(); renderBody(); renderCV(); watchAuth(); deepLink();
-  new MutationObserver(function () { renderBody(true); renderCV(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  window.__resign = { state: function () { return state; }, go: go, render: renderCV, clean: clean, buildLetter: buildLetter };
+  renderPvBar();
+  renderFloat();
+  renderTabs();
+  renderBody();
+  renderCV();
+  watchAuth();
+  deepLink();
+  new MutationObserver(function () { renderTabs(); renderBody(true); renderCV(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  window.__resign = { state: function () { return state; }, go: go, render: renderBody, clean: clean, buildLetter: buildLetter, fitMinis: fitMinis };
 })();

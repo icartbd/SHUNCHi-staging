@@ -1,5 +1,7 @@
-/* SHUNCHi Achievement Card Maker. FlowCV-style editor, same architecture as the
-   Cover Letter Builder: Overview / Content / Customize / Writing help.
+/* SHUNCHi Achievement Card Maker. Concept-port editor (user-confirmed design): Content / Customize / Writing help.
+   Divider rows, inline Person form, right-panel / bottom-sheet drawers,
+   floating Download + Preview buttons. Same architecture as the
+   Cover Letter Builder.
    Everything runs in the browser; nothing is uploaded except the profile copy
    saved on download (see the login gate below). The card is one SVG, built by
    buildCardSVG() and used both for the live preview and for the PNG/SVG
@@ -77,13 +79,23 @@
 
   /* Section registry — single source of truth. */
   var SECTIONS = [
-    { id: "person", en: "Person", bn: "ব্যক্তি", icon: "◉" },
-    { id: "achievement", en: "Achievement", bn: "অর্জন", icon: "★" },
-    { id: "details", en: "Details", bn: "বিস্তারিত", icon: "≡" },
-    { id: "organisation", en: "Organisation", bn: "প্রতিষ্ঠান", icon: "▣" },
-    { id: "quote", en: "Quote", bn: "উক্তি", icon: "❝" },
-    { id: "branding", en: "Branding", bn: "ব্র্যান্ডিং", icon: "✦" }
+    { id: "person", en: "Person", bn: "ব্যক্তি", icon: "person" },
+    { id: "achievement", en: "Achievement", bn: "অর্জন", icon: "star" },
+    { id: "details", en: "Details", bn: "বিস্তারিত", icon: "list" },
+    { id: "organisation", en: "Organisation", bn: "প্রতিষ্ঠান", icon: "business" },
+    { id: "quote", en: "Quote", bn: "উক্তি", icon: "quote" },
+    { id: "branding", en: "Branding", bn: "ব্র্যান্ডিং", icon: "design" }
   ];
+  /* Teal line icons for the section tiles (24px viewBox, stroke only). */
+  var ICONS = {
+    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+    business: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>',
+    quote: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8c-3 0-5 2.2-5 5v3h5v-5H7.5C7.8 9.7 8.8 9 10 9V8z"/><path d="M19 8c-3 0-5 2.2-5 5v3h5v-5h-2.5c.3-1.3 1.3-2 2.5-2V8z"/></svg>',
+    design: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>'
+  };
+  function iconSvg(key) { return ICONS[key] || ICONS.design; }
   function secDef(id) { for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].id === id) return SECTIONS[i]; return SECTIONS[0]; }
   function rowTitle(secId) {
     if (secId === "person") return state.person.name || L("Person", "ব্যক্তি");
@@ -208,9 +220,8 @@
   }
 
   var state = blank();
-  var step = 0; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 Writing help */
-  var collapsed = {}; /* section id -> true when collapsed in the Content tab */
-  var focusSec = null; /* section id to open expanded when entering the Content tab */
+  var step = 0; /* editor tab index: 0 Content, 1 Customize, 2 Writing help */
+  var personOpen = false; /* Person section expands inline in the Content tab */
   var drawerSec = null, pendingFocusK = null;
 
   function isEmpty() {
@@ -255,34 +266,35 @@
 
   /* ---------------------------------------------------------------- editor tabs */
   var TABS = [
-    { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "content", en: "Content", bn: "বিষয়বস্তু" },
     { id: "customize", en: "Customize", bn: "সাজান" },
     { id: "help", en: "Writing help", bn: "লেখার সাহায্য" }
   ];
   var stepsEl = $("#cvb-steps"), bodyEl = $("#cvb-body"), barEl = $("#cvb-bar");
 
+  /* Concept pill tabs: 3 equal pills, pale-teal selected pill, no underline,
+     no numbered circles, no progress bar. */
   function renderTabs() {
-    stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
-    }).join("");
-    var done = doneCount();
-    if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
+    var s = "", i;
+    for (i = 0; i < TABS.length; i++) s += '<button type="button" class="cvb-tab' + (i === step ? " on" : "") + '" data-act="tab" data-step="' + i + '" aria-current="' + (i === step ? "true" : "false") + '">' + bi(TABS[i].en, TABS[i].bn) + "</button>";
+    var el = $("#cvb-steps");
+    if (el) el.innerHTML = s;
+    var bar = $("#cvb-bar");
+    if (bar) bar.style.display = "none";
+    var barWrap = document.querySelector(".cvb-bar-wrap");
+    if (barWrap) barWrap.style.display = "none";
   }
-  function secDoneForTab(i) { return i === 0 ? doneCount() === SECTIONS.length : i === 1 ? doneCount() > 0 : false; }
 
   function renderBody(keepFocus) {
     var t = TABS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     var html = "";
-    if (t.id === "overview") html = overviewPane();
-    else if (t.id === "content") html = contentPane();
+    if (t.id === "content") html = contentPane();
     else if (t.id === "customize") html = customizePane();
     else html = helpPane();
     bodyEl.innerHTML = html;
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
-    counter(); afterBody();
+    counter(); afterBody(); fitMinis();
   }
   function counter() { var c = $("#cvb-sc"); if (c) { var w = cardWords(); c.textContent = w + " " + L("words", "শব্দ"); } }
 
@@ -293,67 +305,58 @@
       return navigator.canShare({ files: [f] });
     } catch (e) { return false; }
   }
-  function downloadButtons() {
-    var out = '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="png">' + bi("Download PNG", "PNG ডাউনলোড") + "</button>" +
-      '<button type="button" class="btn btn-ghost" data-act="svg">' + bi("Download SVG", "SVG ডাউনলোড") + "</button>";
-    if (shareSupported()) out += '<button type="button" class="btn btn-ghost" data-act="share">' + bi("Share", "শেয়ার") + "</button>";
-    out += '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>";
-    return out;
-  }
 
-  /* ---------------------------------------------------------------- overview tab */
-  function overviewPane() {
-    var done = doneCount(), words = cardWords();
-    var rows = SECTIONS.map(function (sd) {
-      var ok = secDone(sd.id);
-      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        (ok ? esc(rowTitle(sd.id)) : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
-    }).join("");
-    var presets = PRESET_LABELS.map(function (p) {
-      return '<button type="button" data-act="preset" data-v="' + p[0] + '">' + L(p[1], p[2]) + "</button>";
-    }).join("");
-    return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
-      '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
-      '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-prog"><i style="width:' + Math.round(100 * done / SECTIONS.length) + '%"></i></div>' +
-      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + words + "</b><span>" + bi("Card words", "কার্ডে শব্দ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + THEMES.length + "</b><span>" + bi("Themes", "থিম") + "</span></div></div>" +
-      '<div class="cvb-status" role="status"></div>' +
-      '<div class="cvb-ov-list">' + rows + "</div>" +
-      '<span class="cvb-lab">' + bi("Start from a preset", "প্রিসেট থেকে শুরু করুন") + '</span>' +
-      '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0">' + presets + "</div>" +
-      downloadButtons() +
-      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
-      '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your card is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "কার্ড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
+  /* Drawer subtitles (short EN+BN hint under the drawer title). */
+  var DRAWER_SUB = {
+    achievement: ["Title, milestone type and date.", "শিরোনাম, মাইলফলকের ধরন ও তারিখ।"],
+    details: ["Short description and the key number.", "সংক্ষিপ্ত বিবরণ ও মূল সংখ্যা।"],
+    organisation: ["Company name and location.", "প্রতিষ্ঠানের নাম ও অবস্থান।"],
+    quote: ["An optional quote for the card.", "কার্ডের জন্য একটি ঐচ্ছিক উক্তি।"],
+    branding: ["Logo and the SHUNCHi mark.", "লোগো ও SHUNCHi চিহ্ন।"]
+  };
+  function visRow(secId) {
+    var shown = state.secShow[secId] !== false;
+    return '<label class="cvb-vis"><input type="checkbox" class="cvb-vis-cb" data-sec="' + secId + '"' + (shown ? " checked" : "") + '><span>' + bi("Show on card", "কার্ডে দেখান") + "</span></label>";
   }
 
   /* ---------------------------------------------------------------- content tab */
-  function profileCard() {
-    var pn = state.person, nm = (pn.name || "").trim(), ttl = (pn.title || "").trim();
-    var contact = [pn.company].filter(Boolean).join(" · ");
-    return '<div class="cvb-profile"><div class="cvb-profile-img">' + esc(initials(nm) || "👤") + '</div>' +
-      '<div class="cvb-profile-t"><b>' + esc(nm || L("Your name", "আপনার নাম")) + "</b><span>" + esc(ttl || L("Add your job title", "আপনার পদবি যোগ করুন")) + "</span>" +
-      (contact ? "<span>" + esc(contact) + "</span>" : "") + '</div>' +
-      '<button type="button" class="cvb-profile-edit" data-act="open" data-sec="person">' + L("Edit", "সম্পাদনা") + "</button></div>";
+  function secRow(sd) {
+    var open = sd.id === "person" && personOpen;
+    var done = secDone(sd.id);
+    return '<button type="button" class="cvb-sec-row' + (open ? " open" : "") + '" data-act="sec-row" data-sec="' + sd.id + '" aria-expanded="' + (open ? "true" : "false") + '">'
+      + '<span class="cvb-sec-grip" aria-hidden="true">⋮⋮</span>'
+      + '<span class="cvb-sec-tile">' + iconSvg(sd.icon) + "</span>"
+      + '<span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>"
+      + '<span class="cvb-sec-count">' + esc(done ? rowTitle(sd.id) : L("Empty", "খালি")) + "</span>"
+      + '<span class="cvb-sec-chev" aria-hidden="true">›</span></button>';
+  }
+  function personForm() {
+    return '<div class="cvb-inline-form" data-open="person">' + visRow("person") + '<div class="cvb-grid">' + drawerFields("person") + "</div></div>";
   }
   function contentPane() {
-    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it and edit it. Use the eye to hide a section from the card.", "সেকশন খুলতে ট্যাপ করে সম্পাদনা করুন। চোখের চিহ্ন দিয়ে কোনো সেকশন কার্ড থেকে লুকাতে পারেন।") + "</p>" + profileCard();
+    var out = '<h2 class="cvb-h">' + bi("Sections", "সেকশনসমূহ") + "</h2>";
+    out += '<p class="cvb-tip">' + bi("Tap any section to add or edit details.", "যেকোনো সেকশনে ট্যাপ করলেই ডিটেইল যোগ বা এডিট করা যাবে।") + "</p>";
+    out += '<div class="cvb-sec-list">';
     SECTIONS.forEach(function (sd) {
-      var open = focusSec === sd.id || !collapsed[sd.id];
-      var hidden = state.secShow[sd.id] === false;
-      out += '<div class="cvb-sec' + (hidden ? " off" : "") + (secDone(sd.id) ? " done" : "") + '" data-sec="' + sd.id + '">' +
-        '<div class="cvb-sec-h"><button type="button" class="cvb-ic" data-act="collapse" data-sec="' + sd.id + '" aria-label="' + L("Open or close", "খুলুন বা বন্ধ করুন") + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + '</span><span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>" +
-        (secDone(sd.id) ? '<span class="cvb-sec-count">✓</span>' : "") + "</button>" +
-        '<button type="button" class="cvb-sec-eye' + (hidden ? " off" : "") + '" data-act="secEye" data-sec="' + sd.id + '" aria-label="' + L("Show or hide this section", "এই সেকশন দেখান বা লুকান") + '" aria-pressed="' + (!hidden) + '">' + (hidden ? "⊘" : "◉") + "</button></div>";
-      if (open) {
-        out += '<div class="cvb-sec-body"><button type="button" class="cvb-row" data-act="open" data-sec="' + sd.id + '"><span class="cvb-row-t">' + esc(rowTitle(sd.id)) + '</span><span class="cvb-row-e">' + L("Edit", "সম্পাদনা") + " →</span></button></div>";
-      }
-      out += "</div>";
+      out += secRow(sd);
+      if (sd.id === "person" && personOpen) out += personForm();
     });
+    out += "</div>";
+    out += '<div id="cvb-saved" class="cvb-saved" hidden></div>';
+    out += '<div class="cvb-status" role="status"></div>';
+    out += '<p class="cvb-lognote" id="cvb-lognote"></p>';
+    out += '<span class="cvb-lab">' + bi("Start from a preset", "প্রিসেট থেকে শুরু করুন") + "</span>";
+    out += '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0">' + PRESET_LABELS.map(function (p) {
+      return '<button type="button" data-act="preset" data-v="' + p[0] + '">' + L(p[1], p[2]) + "</button>";
+    }).join("") + "</div>";
+    if (shareSupported()) out += '<div class="cvb-tools"><button type="button" data-act="share">' + bi("Share", "শেয়ার") + "</button></div>";
+    out += '<div class="cvb-data"><button type="button" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button>";
+    out += '<button type="button" data-act="loadfile">' + bi("Open a saved file", "সেভ করা ফাইল খুলুন") + "</button>";
+    out += '<button type="button" data-act="sample">' + bi("Fill with an example", "উদাহরণ দিয়ে ভরুন") + "</button>";
+    out += '<button type="button" class="cvb-quiet" data-act="clear">' + bi("Start over", "নতুন করে শুরু") + "</button></div>";
+    out += '<input type="file" id="cvb-file" accept="application/json,.json" hidden>';
+    out += '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>';
+    out += '<p class="cvb-priv">' + bi("Your card is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "কার্ড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
     return out;
   }
 
@@ -377,27 +380,20 @@
       return '<span class="cvb-mini achv-mini"><span class="cvb-mini-in">' + h + "</span></span>";
     } catch (e) { return themeThumb(t); }
   }
-  function themeName() { return bi(themeOf(state.theme).en, themeOf(state.theme).bn); }
-  function colorLabel() {
-    if (!state.color) return bi("Theme colour", "থিমের রং") + " · " + themeOf(state.theme).accent;
-    var c = state.color.toUpperCase();
-    var n = window.SHChrome ? SHChrome.colorName(c, false) : c;
-    var nb = window.SHChrome ? SHChrome.colorName(c, true) : c;
-    var name = bi(n, nb);
-    return name === c ? c : name + " · " + c;
+  function themeName() {
+    var th = themeOf(state.theme);
+    return bi(th.en, th.bn);
   }
-  function sizeName() { return { s: bi("Compact", "কমপ্যাক্ট"), m: bi("Standard", "স্ট্যান্ডার্ড"), l: bi("Large", "বড়") }[state.fs] || state.fs; }
-  function cardSizeName() { var sz = sizeOf(state.size); return bi(sz.en, sz.bn) + " " + sz.w + "×" + sz.h; }
   function customizePane() {
     var tp = THEMES.map(function (t) {
-      return '<button type="button" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (state.theme === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
+      var on = state.theme === t.id;
+      return '<button type="button" class="cvb-tpl-btn' + (on ? " on" : "") + '" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (on ? "true" : "false") + '">' + miniFor(t) + '<span class="cvb-tpl-tick" aria-hidden="true">✓</span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
     var swHtml;
     if (window.SHChrome) {
       swHtml = SHChrome.COLOR_GROUPS.map(function (g) {
         return '<div class="cvb-sw-group"><span>' + bi(g.en, g.bn) + '</span><div class="cvb-sw-grid">' + g.colors.map(function (c) {
-          var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
-          return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '" title="' + esc(nm) + " · " + c + '"></button>';
+          return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(SHChrome.colorName(c, isBn())) + " · " + c + '" title="' + esc(SHChrome.colorName(c, isBn())) + " · " + c + '"></button>';
         }).join("") + "</div></div>";
       }).join("");
     } else {
@@ -408,8 +404,7 @@
     var recents = window.SHChrome ? SHChrome.recentColors() : [];
     var extra = '<div class="cvb-sw-extra"><label class="cvb-sw-custom" title="' + esc(L("Pick any colour", "যেকোনো রং বেছে নিন")) + '">+<input type="color" id="cvb-color-custom" value="' + esc((state.color || themeOf(state.theme).accent).toLowerCase()) + '" aria-label="' + esc(L("Custom colour", "নিজের রং")) + '"></label>' +
       (recents.length ? '<span class="cvb-sw-recent"><span>' + L("Recent", "সাম্প্রতিক") + "</span>" + recents.map(function (c) {
-        var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
-        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '"></button>';
+        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(SHChrome.colorName(c, isBn())) + " · " + c + '"></button>';
       }).join("") + "</span>" : "") + "</div>";
     var fs = Object.keys(FONTS).map(function (k) {
       return '<button type="button" class="cvb-font-btn" data-act="font" data-v="' + k + '" aria-pressed="' + (state.font === k) + '" style="font-family:' + FONTS[k].css + '"><b>' + bi(FONTS[k].en, FONTS[k].bn) + "</b><small>The quick brown fox · বাংলা নমুনা</small></button>";
@@ -421,23 +416,21 @@
       var orient = sz2.id === "linkedin" ? ["Landscape", "ল্যান্ডস্কেপ"] : sz2.id === "square" ? ["Square", "বর্গাকার"] : ["Portrait", "পোর্ট্রেট"];
       return '<button type="button" class="cvb-size-btn" data-act="size" data-v="' + sz2.id + '" aria-pressed="' + (state.size === sz2.id) + '"><b>' + bi(sz2.en, sz2.bn) + "</b><span>" + sz2.w + "×" + sz2.h + " · " + bi(orient[0], orient[1]) + "</span></button>";
     }).join("");
-    return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a theme and size, then download your card as a PNG or SVG.", "থিম ও আকার বেছে নিন, তারপর কার্ড PNG বা SVG হিসেবে ডাউনলোড করুন।") + "</p>" +
-      '<div class="cvb-grid">' +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Theme", "থিম") + '</b><span class="cvb-sec-val">' + themeName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Accent colour", "অ্যাকসেন্ট রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra +
-      '<div class="cvb-tools" style="margin-top:10px;padding-top:0;border-top:0"><button type="button" data-act="colorreset">' + L("Theme colour", "থিমের রং") + "</button></div>" +
-      '<p class="cvb-sec-note">' + bi("Picking a colour re-tints the accent inside the chosen theme. “Theme colour” goes back to the theme default.", "রং বাছলে থিমের ভেতরে অ্যাকসেন্ট রংটি বদলে যায়। “থিমের রং” চাপলে থিমের আসল রং ফিরে আসে।") + "</p></div>" +
-      '<div><div class="cvb-sec-head"><b>' + bi("Font", "ফন্ট") + '</b><span class="cvb-sec-val">' + bi(FONTS[state.font].en, FONTS[state.font].bn) + '</span></div><div class="cvb-font">' + fs + "</div></div>" +
-      '<div><div class="cvb-sec-head"><b>' + bi("Text size", "লেখার আকার") + '</b><span class="cvb-sec-val">' + sizeName() + '</span></div><div class="cvb-size">' + sz + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Card size", "কার্ডের আকার") + '</b><span class="cvb-sec-val">' + cardSizeName() + '</span></div><div class="cvb-size">' + sizes + "</div></div>" +
-      '<div class="w2">' + downloadButtons() +
+    return '<h2 class="cvb-h">' + bi("Themes", "থিম") + '</h2><p class="cvb-tip">' + bi("Pick a theme and size, then download your card as a PNG or SVG.", "থিম ও আকার বেছে নিন, তারপর কার্ড PNG বা SVG হিসেবে ডাউনলোড করুন।") + "</p>" +
+      '<div class="cvb-cust-h">' + bi("THEMES", "থিম") + '</div><div class="cvb-tpl">' + tp + "</div>" +
+      '<div class="cvb-cust-h">' + bi("ACCENT COLOUR", "অ্যাকসেন্ট রঙ") + '</div><div class="cvb-sw">' + swHtml + "</div>" + extra + '<div class="cvb-tools" style="margin-top:10px;padding-top:0;border-top:0"><button type="button" data-act="colorreset">' + L("Theme colour", "থিমের রং") + "</button></div>" +
+      '<p class="cvb-sec-note">' + bi("Picking a colour re-tints the accent inside the chosen theme. “Theme colour” goes back to the theme default.", "রং বাছলে থিমের ভেতরে অ্যাকসেন্ট রংটি বদলে যায়। “থিমের রং” চাপলে থিমের আসল রং ফিরে আসে।") + "</p>" +
+      '<div class="cvb-cust-h">' + bi("FONT", "ফন্ট") + '</div><div class="cvb-font">' + fs + "</div>" +
+      '<div class="cvb-cust-h">' + bi("TEXT SIZE", "লেখার আকার") + '</div><div class="cvb-size">' + sz + "</div>" +
+      '<div class="cvb-cust-h">' + bi("CARD SIZE", "কার্ডের আকার") + '</div><div class="cvb-size">' + sizes + "</div>" +
+      '<div class="cvb-tools"><button type="button" data-act="svg">' + L("Download SVG", "SVG ডাউনলোড") + "</button></div>" +
       '<div class="cvb-status" role="status"></div>' +
       '<p class="cvb-lognote" id="cvb-lognote"></p>' +
       '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<div class="cvb-howto">' + bi("LinkedIn post images are 1200×627. Keep the headline and logo inside a safe margin, use large type and high contrast, and keep the PNG under 5 MB.", "LinkedIn পোস্টের ছবি ১২০০×৬২৭। শিরোনাম ও লোগো নিরাপদ মার্জিনের ভেতরে রাখুন, বড় অক্ষর ও বেশি কনট্রাস্ট ব্যবহার করুন, আর PNG ৫ MB-এর নিচে রাখুন।") + "</div></div>" +
-      '<div class="cvb-tools w2"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<button type="button" class="cvb-quiet w2" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
-      '<p class="cvb-priv w2">' + bi("Your card is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "কার্ড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p></div>";
+      '<div class="cvb-howto">' + bi("LinkedIn post images are 1200×627. Keep the headline and logo inside a safe margin, use large type and high contrast, and keep the PNG under 5 MB.", "LinkedIn পোস্টের ছবি ১২০০×৬২৭। শিরোনাম ও লোগো নিরাপদ মার্জিনের ভেতরে রাখুন, বড় অক্ষর ও বেশি কনট্রাস্ট ব্যবহার করুন, আর PNG ৫ MB-এর নিচে রাখুন।") + "</div>" +
+      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
+      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
+      '<p class="cvb-priv">' + bi("Your card is built on this device. When you download it, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "কার্ড আপনার ডিভাইসেই তৈরি হয়। ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
 
   /* ---------------------------------------------------------------- Writing-help tab (simple on-device checks) */
@@ -459,7 +452,7 @@
     var titleLen = (state.achievement.title || "").length, descLen = (state.details.desc || "").length;
     var lenNote = L("Title: " + titleLen + " / 60 characters. Description: " + descLen + " / 140 characters. Card copy must stay short.",
       "শিরোনাম: " + titleLen + " / ৬০ অক্ষর। বিবরণ: " + descLen + " / ১৪০ অক্ষর। কার্ডের লেখা ছোট রাখতে হয়।");
-    return '<h2>' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Strong verbs", "শক্তিশালী ক্রিয়া") + "</h3>" +
       '<p>' + bi("Start a line with a strong verb. These are good ones to use:", "লাইন শক্তিশালী ক্রিয়া দিয়ে শুরু করুন। এগুলো ভালো উদাহরণ:") + '</p><div class="cvb-kw">' + verbs + "</div>" +
       '<button type="button" class="btn btn-ghost" data-act="help-verbs">' + bi("Apply to title and description", "শিরোনাম ও বিবরণে প্রয়োগ করুন") + "</button>" +
@@ -527,15 +520,25 @@
     }
     return "";
   }
+  /* Concept drawer shell: dimmed scrim, title + short subtitle + circular X,
+     footer Cancel (outlined) + solid teal action. Desktop: right panel 440px.
+     Mobile ≤900px: bottom sheet. No "‹ Content" back link, no Preview button.
+     NOTE: bi() output is HTML — it is inserted raw, never through esc() and
+     never via textContent (that renders literal <span> markup). */
   function openDrawer(secId) {
     closeDrawer();
     drawerSec = secId;
     var sd = secDef(secId);
+    var sub = DRAWER_SUB[secId];
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Content", "বিষয়বস্তু") + '</button><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId)) + '</h3></div>' +
-      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId) + "</div></div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    dr.innerHTML = '<div class="cvb-drawer-handle" aria-hidden="true"></div>'
+      + '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + bi(sd.en, sd.bn) + "</h3>" + (sub ? "<p>" + bi(sub[0], sub[1]) + "</p>" : "") + '</div><button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>'
+      + '<div class="cvb-drawer-body">' + visRow(secId) + '<div class="cvb-grid">' + drawerFields(secId) + "</div></div>"
+      + '<div class="cvb-drawer-foot"><button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    var scrim = document.createElement("div");
+    scrim.className = "cvb-scrim";
+    scrim.setAttribute("data-act", "drawer-close");
+    root.appendChild(scrim);
     root.appendChild(dr);
     counter();
     if (pendingFocusK) { var f = dr.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
@@ -543,9 +546,13 @@
   function renderDrawer() { if (drawerSec) { var keep = drawerSec; closeDrawer(); openDrawer(keep); } }
   function closeDrawer() {
     drawerSec = null;
-    $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
+    var d = root.querySelector(".cvb-drawer"); if (d) d.remove();
+    var s = root.querySelector(".cvb-scrim"); if (s) s.remove();
   }
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) closeDrawer(); });
+  function drawerKeydown(e) {
+    if (e.key === "Escape" && drawerSec) { closeDrawer(); return; }
+  }
+  document.addEventListener("keydown", drawerKeydown);
 
   /* ---------------------------------------------------------------- view + tabs */
   var cvbEl = $("#cvb");
@@ -556,9 +563,8 @@
   }
   function go(i) {
     step = Math.max(0, Math.min(TABS.length - 1, i));
-    renderTabs(); renderBody();
-    var top = $("#cvb-top");
-    if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 76; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }
+    if (step === 0) setView("edit");
+    renderTabs(); renderBody(); fitMinis();
   }
 
   /* ---------------------------------------------------------------- card SVG renderer
@@ -746,6 +752,8 @@
     var sz = sizeOf(d.size);
     pvNote.textContent = sample ? L("Example preview. Start typing to make it yours.", "এটি উদাহরণ। লিখতে শুরু করলেই আপনার কার্ড দেখাবে।")
       : L("Live preview", "লাইভ প্রিভিউ") + " · " + L(sz.en, sz.bn) + " " + sz.w + "×" + sz.h;
+    var tp = $("#cvb-tplname");
+    if (tp) tp.innerHTML = themeName();
   }
 
   /* ---------------------------------------------------------------- text helpers (client-side only) */
@@ -824,7 +832,23 @@
   }
 
   /* ---------------------------------------------------------------- events */
-  function msg(t, kind) { var m = $("#cvb-msg"); if (m) { m.textContent = t || ""; m.className = "cvb-msg" + (kind ? " " + kind : ""); } }
+  /* Toast (concept style). z-index sits below the scrim/drawer, so it can
+     never cover a drawer footer on mobile. msg() also writes #cvb-msg when
+     that element is on the current tab, for the login-gate flow. */
+  function showToast(text) {
+    var t = root.querySelector(".cvb-toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.className = "cvb-toast";
+      t.setAttribute("role", "status");
+      root.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { t.classList.remove("show"); }, 3600);
+  }
+  function msg(t, kind) { var m = $("#cvb-msg"); if (m) { m.textContent = t || ""; m.className = "cvb-msg" + (kind ? " " + kind : ""); } if (t) showToast(t); }
   function onInput(e) {
     var t = e.target;
     if (t.id === "cvb-color-custom") { state.color = t.value; renderCard(); return; }
@@ -838,24 +862,27 @@
   root.addEventListener("input", onInput);
   root.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.classList && t.classList.contains("cvb-vis-cb")) { var sec = t.getAttribute("data-sec"); if (sec) { state.secShow[sec] = t.checked; changed(false); } return; }
     if (t.id === "cvb-file" && t.files && t.files[0]) readFile(t.files[0]);
     else if (t.id === "cvb-color-custom") { state.color = t.value; if (window.SHChrome) SHChrome.addRecentColor(t.value); changed(true); }
     else if (t.tagName === "SELECT") onInput(e);
   });
 
   root.addEventListener("click", function (e) {
-    var g = e.target.closest("[data-go]");
-    if (g) { go(+g.getAttribute("data-go")); return; }
     var b = e.target.closest("[data-act]");
-    if (!b) return;
+    if (!b || !root.contains(b)) return;
     var act = b.getAttribute("data-act"), v = b.getAttribute("data-v");
     var sec = b.getAttribute("data-sec");
+    if (act === "tab") { go(+b.getAttribute("data-step")); return; }
     if (act === "view") { closeDrawer(); setView(v); return; }
-    if (act === "addcontent") { toggleAddSheet(); return; }
-    if (act === "ov-sec") { closeAddSheet(); focusSec = sec; collapsed[sec] = false; go(1); return; }
-    if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
-    if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
-    if (act === "open") { openDrawer(sec); return; }
+    if (act === "sec-row") {
+      if (sec === "person") {
+        personOpen = !personOpen;
+        renderBody(true);
+        if (personOpen && window.innerWidth > 900) { var f = root.querySelector('[data-k="person.name"]'); if (f && f.focus) f.focus(); }
+      } else openDrawer(sec);
+      return;
+    }
     if (act === "drawer-close" || act === "drawer-done") { closeDrawer(); changed(false); return; }
     if (act === "theme") { state.theme = v; changed(true); return; }
     if (act === "color") { state.color = v; changed(true); return; }
@@ -867,16 +894,25 @@
     if (act === "help-verbs") { runCheckVerbs(); return; }
     if (act === "help-weak") { runCheckWeak(); return; }
     if (act === "help-length") { runCheckLength(); return; }
-    if (act === "help-goto") { pendingFocusK = b.getAttribute("data-k"); openDrawer(b.getAttribute("data-sec")); return; }
+    if (act === "help-goto") {
+      pendingFocusK = b.getAttribute("data-k");
+      var gsec = b.getAttribute("data-sec");
+      if (gsec === "person") {
+        personOpen = true; go(0);
+        var fe = root.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (fe) fe.focus();
+      } else openDrawer(gsec);
+      return;
+    }
+    if (act === "preview") { var pv = root.querySelector(".cvb-pv"); if (pv && pv.scrollIntoView) pv.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (act === "png") downloadPng();
     else if (act === "svg") downloadSvg();
     else if (act === "share") shareCard();
     else if (act === "savefile") saveFile();
     else if (act === "loadprofile") fromProfile();
-    else if (act === "loadfile") { var f = $("#cvb-file"); if (f) f.click(); }
+    else if (act === "loadfile") { var f2 = $("#cvb-file"); if (f2) f2.click(); }
     else if (act === "sample") { applyPreset("promotion"); closeDrawer(); changed(true); }
     else if (act === "preset") { applyPreset(v); closeDrawer(); changed(true); }
-    else if (act === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); closeDrawer(); changed(true); } }
+    else if (act === "clear") { if (confirm(L("Delete everything you typed and start over?", "যা লিখেছেন সব মুছে নতুন করে শুরু করবেন?"))) { state = blank(); personOpen = false; closeDrawer(); changed(true); } }
   });
   function changed(rebuild) { save(); scheduleAutosave(); if (rebuild) renderBody(); renderTabs(); renderCard(); }
 
@@ -1054,47 +1090,89 @@
   }
 
   /* ---- persistent header, mobile action bar, deep link ---- */
-  function renderHead() {
-    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
-    var h = document.createElement("div"); h.className = "cvb-head";
-    h.innerHTML = '<span class="cvb-head-t">' + bi("Achievement Card", "অর্জন কার্ড") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="png">' + bi("Download PNG", "PNG ডাউনলোড") + "</button>";
-    panel.insertBefore(h, panel.firstChild);
+  /* Floating round Download + Preview buttons (right side, all tabs). */
+  function renderFloat() {
+    if (root.querySelector(".cvb-float")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cvb-float";
+    wrap.innerHTML = '<button type="button" class="cvb-float-b primary" data-act="png" aria-label="' + esc(L("Download PNG", "PNG ডাউনলোড")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20.5h16"/></svg></button>'
+      + '<button type="button" class="cvb-float-b" data-act="preview" aria-label="' + esc(L("Preview", "প্রিভিউ")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    root.appendChild(wrap);
   }
-  function renderMbar() {
-    if (cvbEl.querySelector(".cvb-mbar")) return;
-    var m = document.createElement("div"); m.className = "cvb-mbar";
-    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
-      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
-      '<button type="button" class="cvb-mbar-add" data-act="addcontent">+ ' + bi("Add Content", "কনটেন্ট যোগ করুন") + "</button>";
-    cvbEl.appendChild(m);
+  /* Preview meta row: PREVIEW label + sample/your-card pill + theme pill.
+     Removes the template's Download PNG button (the floating button replaces
+     it). Keeps the #cvb-pvnote element so the renderCard reference stays live. */
+  function renderPvBar() {
+    var bar = root.querySelector(".cvb-pv-bar");
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="png"]');
+    if (btn) btn.remove();
+    if (!bar.querySelector(".cvb-pv-label")) {
+      var lab = document.createElement("span");
+      lab.className = "cvb-pv-label";
+      lab.textContent = "PREVIEW";
+      bar.insertBefore(lab, bar.firstChild);
+    }
+    if (!$("#cvb-tplname")) {
+      var pill = document.createElement("span");
+      pill.id = "cvb-tplname";
+      pill.className = "cvb-pv-pill";
+      bar.appendChild(pill);
+    }
+    var pn = $("#cvb-pvnote");
+    if (pn) pn.className = "cvb-pv-pill";
   }
-  function closeAddSheet() { var s = root.querySelector(".cvb-addsheet"); if (s) s.remove(); }
-  function toggleAddSheet() {
-    var s = root.querySelector(".cvb-addsheet");
-    if (s) { s.remove(); return; }
-    var list = SECTIONS.map(function (sd) {
-      return '<button type="button" data-act="ov-sec" data-sec="' + sd.id + '"><span>' + sd.icon + "</span> " + bi(sd.en, sd.bn) + "</button>";
-    }).join("");
-    var sh = document.createElement("div"); sh.className = "cvb-addsheet";
-    sh.innerHTML = "<h3>" + bi("Add content", "কনটেন্ট যোগ করুন") + '</h3><div class="cvb-addsheet-list">' + list + '</div><button type="button" class="cvb-addsheet-x" data-act="addcontent">' + L("Close", "বন্ধ করুন") + "</button>";
-    root.appendChild(sh);
+  /* Concept fonts (Manrope + Noto Sans Bengali), graceful fallback to the
+     site fonts (DM Sans / Anek Bangla) if the CDN is unreachable. */
+  function injectFonts() {
+    if (document.querySelector("link[data-cvb-fonts]")) return;
+    var l1 = document.createElement("link");
+    l1.setAttribute("data-cvb-fonts", "");
+    l1.rel = "preconnect"; l1.href = "https://fonts.googleapis.com";
+    var l2 = document.createElement("link");
+    l2.rel = "preconnect"; l2.href = "https://fonts.gstatic.com"; l2.crossOrigin = "";
+    var l3 = document.createElement("link");
+    l3.setAttribute("data-cvb-fonts", "");
+    l3.rel = "stylesheet";
+    l3.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l1); document.head.appendChild(l2); document.head.appendChild(l3);
   }
-  /* ?section=person opens the tool with that section's drawer open (profile deep link). */
+  /* Miniature fit: the card inside a theme miniature is 1200px wide
+     (LinkedIn). Scale it to the miniature box's real width so it never
+     clips left or right. Falls back to the CSS --ms scale when the box has
+     no layout yet (hidden tab / jsdom). */
+  function fitMinis() {
+    $$(".cvb-mini", root).forEach(function (box) {
+      var inner = box.querySelector(".cvb-mini-in");
+      if (!inner) return;
+      var w = box.clientWidth;
+      if (!w) return;
+      inner.style.transform = "translateX(-50%) scale(" + (w / 1200).toFixed(4) + ")";
+    });
+  }
+  window.addEventListener("resize", fitMinis);
+  /* ?section=person expands the inline Person form; any other section opens
+     its drawer. ?tab=customize / ?tab=help jumps to that tab. */
   function deepLink() {
     try {
       var q = new URLSearchParams(window.location.search);
+      var tb = q.get("tab");
+      if (tb === "customize") { go(1); return; }
+      if (tb === "help") { go(2); return; }
       var sec = q.get("section");
       if (!sec) return;
       var sd = secDef(sec);
       if (!sd || sd.id !== sec) return;
-      go(1);
+      go(0);
+      if (sec === "person") { personOpen = true; renderBody(); return; }
       openDrawer(sec);
     } catch (e) {}
   }
 
   /* ---------------------------------------------------------------- start */
+  injectFonts();
   load();
-  renderHead(); renderMbar(); renderTabs(); renderBody(); renderCard(); watchAuth(); deepLink();
-  new MutationObserver(function () { renderBody(true); renderCard(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  window.__achv = { state: function () { return state; }, go: go, render: renderCard, clean: clean, buildCardSVG: buildCardSVG };
+  renderPvBar(); renderFloat(); renderTabs(); renderBody(); renderCard(); watchAuth(); deepLink();
+  new MutationObserver(function () { renderTabs(); renderBody(true); renderCard(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  window.__achv = { state: function () { return state; }, go: go, render: renderCard, clean: clean, buildCardSVG: buildCardSVG, fitMinis: fitMinis };
 })();

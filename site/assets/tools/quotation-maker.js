@@ -264,9 +264,8 @@
   }
 
   var state = blank();
-  var step = 0; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 Writing help */
-  var collapsed = {}; /* section id -> true when collapsed in the Content tab */
-  var focusSec = null; /* section id to open expanded when entering the Content tab */
+  var step = 0; /* editor tab index: 0 Content, 1 Customize, 2 Writing help (concept: Overview folded into Content) */
+  var firstOpen = true, itemsOpen = true, termsOpen = true; /* concept: first + list sections expand inline in Content */
   var drawerSec = null, drawerIdx = -1, pendingFocusK = null;
 
   /* ---------------------------------------------------------------- totals */
@@ -324,7 +323,6 @@
 
   /* ---------------------------------------------------------------- editor tabs */
   var TABS = [
-    { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "content", en: "Content", bn: "বিষয়বস্তু" },
     { id: "customize", en: "Customize", bn: "সাজান" },
     { id: "help", en: "Writing help", bn: "লেখার সাহায্য" }
@@ -333,51 +331,31 @@
 
   function renderTabs() {
     stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
+      return '<button type="button" class="cvb-tab' + (i === step ? " on" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="true"' : ' aria-current="false"') + ">" + bi(t.en, t.bn) + "</button>";
     }).join("");
-    var done = doneCount();
-    if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
+    if (barEl) barEl.style.display = "none";
+    var cur = stepsEl.querySelector("[aria-current=\"true\"]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
   }
-  function secDoneForTab(i) { return i === 0 ? doneCount() === SECTIONS.length : i === 1 ? doneCount() > 0 : false; }
 
   function renderBody(keepFocus) {
     var t = TABS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     var html = "";
-    if (t.id === "overview") html = overviewPane();
-    else if (t.id === "content") html = contentPane();
+    if (t.id === "content") html = contentPane();
     else if (t.id === "customize") html = customizePane();
     else html = helpPane();
     bodyEl.innerHTML = html;
+    fitMinis();
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
     counter(); afterBody();
   }
   function counter() { var c = $("#cvb-sc"); if (c) { c.textContent = state.items.length + " " + L(state.items.length === 1 ? "item" : "items", "টি আইটেম"); } }
 
   /* ---------------------------------------------------------------- overview tab */
-  function overviewPane() {
+  function dataBlock() {
     var done = doneCount(), tot = totals();
-    var rows = SECTIONS.map(function (sd) {
-      var ok = secDone(sd.id);
-      var count;
-      if (sd.id === "items") count = state.items.length ? state.items.length + " " + L(state.items.length === 1 ? "item" : "items", "টি আইটেম") : L("Empty", "খালি");
-      else if (sd.id === "terms") count = state.terms.length ? state.terms.length + " " + L(state.terms.length === 1 ? "term" : "terms", "টি শর্ত") : L("Empty", "খালি");
-      else if (sd.id === "totals") count = moneyPlain(tot.grand);
-      else if (sd.id === "validity") count = state.validUntil ? L("Valid until ", "মেয়াদ ") + fmtShort(state.validUntil) : L("Empty", "খালি");
-      else count = ok ? esc(rowTitle(sd.id)) : L("Empty", "খালি");
-      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        count + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
-    }).join("");
-    return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
-      '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
-      '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-prog"><i style="width:' + Math.round(100 * done / SECTIONS.length) + '%"></i></div>' +
-      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + state.items.length + "</b><span>" + bi("Line items", "আইটেম") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + esc(moneyPlain(tot.grand)) + "</b><span>" + bi("Grand total", "সর্বমোট") + "</span></div></div>" +
+    return       '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
       '<div class="cvb-status" role="status"></div>' +
-      '<div class="cvb-ov-list">' + rows + "</div>" +
       '<span class="cvb-lab">' + bi("Start from a preset", "প্রিসেট থেকে শুরু করুন") + '</span>' +
       '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0"><button type="button" data-act="preset" data-v="product">' + L("Product quote", "পণ্যের কোটেশন") + '</button><button type="button" data-act="preset" data-v="service">' + L("Service quote", "সেবার কোটেশন") + '</button><button type="button" data-act="preset" data-v="wholesale">' + L("Wholesale quote", "পাইকারি কোটেশন") + '</button><button type="button" data-act="preset" data-v="project">' + L("Project quote", "প্রজেক্ট কোটেশন") + "</button></div>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
@@ -389,61 +367,52 @@
   }
 
   /* ---------------------------------------------------------------- content tab */
-  function profileCard() {
-    var sl = state.seller, nm = (sl.name || "").trim();
-    var contact = [sl.phone, sl.email].filter(Boolean).join(" · ");
-    var initials = nm ? nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase() : "";
-    return '<div class="cvb-profile"><div class="cvb-profile-img">' + esc(initials || "◉") + '</div>' +
-      '<div class="cvb-profile-t"><b>' + esc(nm || L("Your business", "আপনার ব্যবসা")) + "</b><span>" + esc(contact || L("Add your business details", "আপনার ব্যবসার তথ্য যোগ করুন")) + "</span>" +
-      (sl.address ? "<span>" + esc(sl.address) + "</span>" : "") + '</div>' +
-      '<button type="button" class="cvb-profile-edit" data-act="open" data-sec="seller">' + L("Edit", "সম্পাদনা") + "</button></div>";
+  function countLabel(id) {
+    if (id === "items") return state.items.length ? state.items.length + " " + L(state.items.length === 1 ? "item" : "items", "টি আইটেম") : L("Line items", "আইটেম");
+    if (id === "terms") return state.terms.length ? state.terms.length + " " + L(state.terms.length === 1 ? "term" : "terms", "টি শর্ত") : L("Terms & conditions", "শর্তাবলি");
+    return rowTitle(id);
+  }
+  function secRow(sd) {
+    var hidden = state.secShow[sd.id] === false;
+    var open = (sd.id === "seller" && firstOpen) || (sd.id === "items" && itemsOpen) || (sd.id === "terms" && termsOpen);
+    return '<button type="button" class="cvb-sec-row' + (open ? " open" : "") + (hidden ? " off" : "") + '" data-act="sec-row" data-sec="' + sd.id + '" aria-expanded="' + (open ? "true" : "false") + '">'
+      + '<span class="cvb-sec-grip" aria-hidden="true">⋮⋮</span>'
+      + '<span class="cvb-sec-tile">' + esc(sd.icon) + '</span>'
+      + '<span class="cvb-sec-name">' + bi(sd.en, sd.bn) + '</span>'
+      + '<span class="cvb-sec-count">' + (hidden ? L("Hidden", "লুকানো") : esc(countLabel(sd.id))) + '</span>'
+      + '<span class="cvb-sec-chev" aria-hidden="true">›</span></button>';
   }
   function contentPane() {
-    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it, then tap an entry to edit it. Line items are edited one by one — the full table shows only in the preview.", "সেকশন খুলতে ট্যাপ করুন, তারপর এন্ট্রিতে ট্যাপ করে সম্পাদনা করুন। আইটেম একটা একটা করে সম্পাদনা করা হয় — পুরো টেবিল শুধু প্রিভিউতে দেখায়।") + "</p>" + profileCard();
+    var out = '<h2 class="cvb-h">' + bi("Sections", "সেকশনসমূহ") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it. The first section edits right here; the rest open in a panel.", "সেকশন খুলতে ট্যাপ করুন। প্রথম সেকশন এখানেই সম্পাদনা করা যায়; বাকিগুলো প্যানেলে খুলবে।") + '</p><div class="cvb-sec-list">';
     SECTIONS.forEach(function (sd) {
-      var open = focusSec === sd.id || !collapsed[sd.id];
-      var hidden = state.secShow[sd.id] === false;
-      var n = sd.id === "items" ? state.items.length : (sd.id === "terms" ? state.terms.length : (secDone(sd.id) ? 1 : 0));
-      out += '<div class="cvb-sec' + (hidden ? " off" : "") + (secDone(sd.id) ? " done" : "") + '" data-sec="' + sd.id + '">' +
-        '<div class="cvb-sec-h"><button type="button" class="cvb-ic" data-act="collapse" data-sec="' + sd.id + '" aria-label="' + L("Open or close", "খুলুন বা বন্ধ করুন") + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + '</span><span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>" +
-        (n ? '<span class="cvb-sec-count">' + n + "</span>" : "") + "</button>" +
-        '<button type="button" class="cvb-sec-eye' + (hidden ? " off" : "") + '" data-act="secEye" data-sec="' + sd.id + '" aria-label="' + L("Show or hide this section", "এই সেকশন দেখান বা লুকান") + '" aria-pressed="' + (!hidden) + '">' + (hidden ? "⊘" : "◉") + "</button></div>";
-      if (open) {
-        out += '<div class="cvb-sec-body">' + secBody(sd) + "</div>";
-      }
-      out += "</div>";
+      out += secRow(sd);
+      if (sd.id === "seller" && firstOpen) out += '<div class="cvb-inline-form"><div class="cvb-grid">' + drawerFields("seller") + "</div></div>";
+      if (sd.id === "items" && itemsOpen) out += '<div class="cvb-inline-form cvb-inline-items">' + itemsBlock() + "</div>";
+      if (sd.id === "terms" && termsOpen) out += '<div class="cvb-inline-form cvb-inline-items">' + termsBlock() + "</div>";
     });
+    out += "</div>" + dataBlock();
     return out;
   }
-  function secBody(sd) {
-    var id = sd.id;
-    if (id === "seller" || id === "buyer" || id === "totals" || id === "validity" || id === "signature") {
-      return '<button type="button" class="cvb-row" data-act="open" data-sec="' + id + '"><span class="cvb-row-t">' + esc(rowTitle(id)) + '</span><span class="cvb-row-e">' + L("Edit", "সম্পাদনা") + " →</span></button>";
-    }
-    if (id === "items") {
-      var out = "";
-      state.items.forEach(function (it, i) {
-        out += '<div class="cvb-row' + (it.show === false ? " off" : "") + '" data-act="open-item" data-sec="items" data-i="' + i + '">' +
-          '<span class="cvb-grip">⋮⋮</span>' +
-          '<span class="cvb-row-t">' + esc(it.desc || L("Item", "আইটেম")) + "<small>" + esc(String(it.qty) + " " + it.unit + " × " + moneyPlain(num(it.rate)) + " = " + moneyPlain(itemAmount(it))) + "</small></span>" +
-          '<span class="cvb-row-actions"><button type="button" class="cvb-eye' + (it.show === false ? " off" : "") + '" data-act="eye" data-i="' + i + '" aria-label="' + L("Show or hide", "দেখান বা লুকান") + '">' + (it.show === false ? "⊘" : "◉") + "</button></span></div>";
-      });
-      if (!state.items.length) out += '<p class="cvb-sec-empty">' + bi("No items yet. Add the first one below.", "এখনো কোনো আইটেম নেই। নিচে থেকে প্রথমটি যোগ করুন।") + "</p>";
-      return out + '<button type="button" class="cvb-add" data-act="add-item">+ ' + L("Add an item", "আইটেম যোগ করুন") + "</button>";
-    }
-    if (id === "terms") {
-      var tout = "";
-      state.terms.forEach(function (t, i) {
-        tout += '<div class="cvb-row" data-act="open-term" data-sec="terms" data-i="' + i + '">' +
-          '<span class="cvb-row-t">' + esc(t) + "</span></div>";
-      });
-      if (!state.terms.length) tout += '<p class="cvb-sec-empty">' + bi("No terms yet. Add one below.", "এখনো কোনো শর্ত নেই। নিচে থেকে একটি যোগ করুন।") + "</p>";
-      return tout + '<button type="button" class="cvb-add" data-act="add-term">+ ' + L("Add a term", "শর্ত যোগ করুন") + "</button>";
-    }
-    return "";
+  function itemsBlock() {
+    var out = "";
+    state.items.forEach(function (it, i) {
+      out += '<div class="cvb-row' + (it.show === false ? " off" : "") + '" data-act="open-item" data-sec="items" data-i="' + i + '">' +
+        '<span class="cvb-grip">⋮⋮</span>' +
+        '<span class="cvb-row-t">' + esc(it.desc || L("Item", "আইটেম")) + "<small>" + esc(String(it.qty) + " " + it.unit + " × " + moneyPlain(num(it.rate)) + " = " + moneyPlain(itemAmount(it))) + "</small></span>" +
+        '<span class="cvb-row-actions"><button type="button" class="cvb-eye' + (it.show === false ? " off" : "") + '" data-act="eye" data-i="' + i + '" aria-label="' + L("Show or hide", "দেখান বা লুকান") + '">' + (it.show === false ? "⊘" : "◉") + "</button></span></div>";
+    });
+    if (!state.items.length) out += '<p class="cvb-sec-empty">' + bi("No items yet. Add the first one below.", "এখনো কোনো আইটেম নেই। নিচে থেকে প্রথমটি যোগ করুন।") + "</p>";
+    return out + '<button type="button" class="cvb-add" data-act="add-item">+ ' + L("Add an item", "আইটেম যোগ করুন") + "</button>";
   }
-
+  function termsBlock() {
+    var tout = "";
+    state.terms.forEach(function (t, i) {
+      tout += '<div class="cvb-row" data-act="open-term" data-sec="terms" data-i="' + i + '">' +
+        '<span class="cvb-row-t">' + esc(t) + "</span></div>";
+    });
+    if (!state.terms.length) tout += '<p class="cvb-sec-empty">' + bi("No terms yet. Add one below.", "এখনো কোনো শর্ত নেই। নিচে থেকে একটি যোগ করুন।") + "</p>";
+    return tout + '<button type="button" class="cvb-add" data-act="add-term">+ ' + L("Add a term", "শর্ত যোগ করুন") + "</button>";
+  }
   /* ---------------------------------------------------------------- customize tab */
   /* Real A4-ratio template miniature: the tool's own sheet renderer at
      small scale, sample content in the user's current colour/font.
@@ -455,6 +424,12 @@
       return '<span class="cvb-mini"><span class="cvb-mini-in">' + h + "</span></span>";
     } catch (e) { return thumb(t.id); }
   }
+  function fitMinis() { /* scale every template miniature so it renders fully inside its card */
+    var g = root.querySelector(".cvb-tpl"); if (!g) return;
+    var m = g.querySelector(".cvb-mini"); if (!m) return;
+    var w = m.clientWidth; if (w > 0) g.style.setProperty("--ms", (w / 794).toFixed(3));
+  }
+
   function tplName() {
     for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === state.tpl) return bi(TEMPLATES[i].en, TEMPLATES[i].bn);
     return state.tpl;
@@ -478,7 +453,7 @@
   }
   function customizePane() {
     var tp = TEMPLATES.map(function (t) {
-      return '<button type="button" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
+      return '<button type="button" class="cvb-tpl-btn' + (state.tpl === t.id ? " on" : "") + '" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-tick" aria-hidden="true">✓</span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
     var swHtml;
     if (window.SHChrome) {
@@ -507,7 +482,7 @@
     }).join("");
     var lg = [["en", "English"], ["bn", "বাংলা"]].map(function (x) { return '<button type="button" data-act="doclang" data-v="' + x[0] + '" aria-pressed="' + (state.docLang === x[0]) + '">' + x[1] + "</button>"; }).join("");
     var cur = CURRENCIES.map(function (x) { return '<button type="button" data-act="currency" data-v="' + x[0] + '" aria-pressed="' + (state.currency === x[0]) + '">' + bi(x[1], x[2]) + "</button>"; }).join("");
-    return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your quotation as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর কোটেশন PDF হিসেবে সেভ করুন।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your quotation as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর কোটেশন PDF হিসেবে সেভ করুন।") + "</p>" +
       '<div class="cvb-grid">' +
       '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Template", "টেমপ্লেট") + '</b><span class="cvb-sec-val">' + tplName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
       '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Colour", "রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + "</div>" +
@@ -569,7 +544,7 @@
         : daysLeft === 0 ? L("This quotation expires today.", "এই কোটেশনের মেয়াদ আজ শেষ হচ্ছে।")
         : L("This quotation is valid for " + daysLeft + " more days.", "এই কোটেশন আরও " + daysLeft + " দিন বৈধ থাকবে।"))
       : L("Add a valid-until date first.", "আগে মেয়াদের তারিখ দিন।");
-    return '<h2>' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Quotation checklist", "কোটেশনের চেকলিস্ট") + "</h3>" +
       '<p>' + bi("What a valid quotation needs. " + doneN + " of " + list.length + " are done.", "একটি বৈধ কোটেশনে যা যা থাকা দরকার। " + list.length + "টির মধ্যে " + doneN + "টি হয়েছে।") + '</p><ul class="cvb-ai-list">' + checks + "</ul></div>" +
       '<div class="cvb-ai"><h3>' + bi("Validity and terms", "মেয়াদ ও শর্ত") + "</h3>" +
@@ -659,12 +634,25 @@
     }
     return "";
   }
+  var DRAWER_SUB = {
+    seller: ["Your business details.", "আপনার ব্যবসার তথ্য।"],
+    buyer: ["Who is this quotation for?", "এই কোটেশনটি কার জন্য?"],
+    items: ["Add or edit a line item.", "আইটেম যোগ বা সম্পাদনা করুন।"],
+    totals: ["Discount, VAT and currency.", "ছাড়, ভ্যাট ও মুদ্রা।"],
+    validity: ["Quotation number and how long the prices hold.", "কোটেশন নম্বর ও দাম কতদিন বহাল থাকবে।"],
+    terms: ["One term per entry.", "একটি এন্ট্রিতে একটি শর্ত।"],
+    signature: ["Who signs the quotation.", "কে কোটেশনে স্বাক্ষর করবেন।"],
+  };
+  function drawerSub(secId) { var s = DRAWER_SUB[secId]; return s ? bi(s[0], s[1]) : ""; }
+  function visRow(secId) {
+    var shown = state.secShow[secId] !== false;
+    return '<label class="cvb-vis"><input type="checkbox" class="cvb-vis-cb" data-sec="' + secId + '"' + (shown ? " checked" : "") + '><span>' + bi("Show on this document", "এই ডকুমেন্টে দেখান") + "</span></label>";
+  }
   function openDrawer(secId, idx) {
     closeDrawer();
     drawerSec = secId;
     drawerIdx = (idx === undefined || idx === null) ? -1 : idx;
     var sd = secDef(secId);
-    var title = secId === "items" ? rowTitle("items", idx) : (secId === "terms" ? rowTitle("terms", idx) : rowTitle(secId));
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
     var delBtn = "";
     if (secId === "items" && idx >= 0) delBtn = '<button type="button" class="cvb-drawer-del" data-act="del-item" data-i="' + idx + '">' + L("Delete this item", "এই আইটেমটি মুছুন") + "</button>";
@@ -680,19 +668,25 @@
       move = '<div class="cvb-drawer-move"><button type="button" data-act="up-term" data-key="terms" data-i="' + idx + '"' + (idx === 0 ? " disabled" : "") + ">↑ " + L("Move up", "উপরে নিন") + "</button>" +
         '<button type="button" data-act="down-term" data-key="terms" data-i="' + idx + '"' + (idx === n2 - 1 ? " disabled" : "") + ">↓ " + L("Move down", "নিচে নিন") + "</button></div>";
     }
-    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Content", "বিষয়বস্তু") + '</button><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(title) + '</h3></div>' +
-      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId, idx) + "</div>" + move + delBtn + "</div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    dr.innerHTML = '<div class="cvb-drawer-handle" aria-hidden="true"></div>'
+      + '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + bi(sd.en, sd.bn) + '</h3><p>' + drawerSub(secId) + '</p></div>'
+      + '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>'
+      + '<div class="cvb-drawer-body">' + visRow(secId) + '<div class="cvb-grid">' + drawerFields(secId, idx) + "</div>" + move + delBtn + "</div>"
+      + '<div class="cvb-drawer-foot"><button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    var scrim = document.createElement("div"); scrim.className = "cvb-scrim"; scrim.setAttribute("data-act", "drawer-close");
+    root.appendChild(scrim);
     root.appendChild(dr);
     counter();
     if (pendingFocusK) { var f = dr.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
   }
+
   function renderDrawer() { if (drawerSec) { var keep = drawerSec, ki = drawerIdx; closeDrawer(); openDrawer(keep, ki); } }
   function closeDrawer() {
     drawerSec = null; drawerIdx = -1;
     $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
+    $$(".cvb-scrim", root).forEach(function (el) { el.remove(); });
   }
+
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) closeDrawer(); });
 
   /* ---------------------------------------------------------------- view + tabs */
@@ -805,6 +799,7 @@
       var sample = isEmpty();
       sheetWrap.innerHTML = buildQuote(sample ? sampleState() : state, sample);
       pvNote.textContent = sample ? L("Example preview. Start typing to make it yours.", "এটি উদাহরণ। লিখতে শুরু করলেই আপনার কোটেশন দেখাবে।") : L("Live preview (A4)", "লাইভ প্রিভিউ (A4)");
+      var tp = document.getElementById("cvb-tplname"); if (tp) tp.innerHTML = tplName();
       fit();
     });
   }
@@ -815,7 +810,7 @@
     var h = sheetWrap.offsetHeight * k;
     stage.style.height = (h + 28) + "px";
   }
-  window.addEventListener("resize", fit);
+  window.addEventListener("resize", function () { fit(); fitMinis(); });
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
 
   /* ---------------------------------------------------------------- events */
@@ -836,6 +831,7 @@
   }
   function onInput(e) {
     var t = e.target;
+    if (t.classList && t.classList.contains("cvb-vis-cb")) { state.secShow[t.getAttribute("data-sec")] = t.checked; changed(true); return; }
     if (t.id === "cvb-color-custom") { state.color = t.value; renderQuote(); return; }
     var k = t.getAttribute && t.getAttribute("data-k");
     if (!k) return;
@@ -870,10 +866,8 @@
     var sec = b.getAttribute("data-sec");
     var idx = b.getAttribute("data-i") === null ? -1 : parseInt(b.getAttribute("data-i"), 10);
     if (act === "view") { closeDrawer(); setView(v); return; }
-    if (act === "addcontent") { toggleAddSheet(); return; }
-    if (act === "ov-sec") { closeAddSheet(); focusSec = sec; collapsed[sec] = false; go(1); return; }
-    if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
-    if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
+    if (act === "preview") { setView("preview"); var pv = root.querySelector(".cvb-pv"); if (pv && pv.scrollIntoView) pv.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (act === "sec-row") { if (sec === "seller") { firstOpen = !firstOpen; renderBody(); } else if (sec === "items") { itemsOpen = !itemsOpen; renderBody(); } else if (sec === "terms") { termsOpen = !termsOpen; renderBody(); } else { openDrawer(sec); } return; }
     if (act === "open") { openDrawer(sec, -1); return; }
     if (act === "open-item") { openDrawer("items", idx); return; }
     if (act === "open-term") { openDrawer("terms", idx); return; }
@@ -992,7 +986,7 @@
       if (!data) { msg(L("No saved quotation in your profile yet.", "প্রোফাইলে এখনো কোনো কোটেশন সেভ নেই।"), "err"); return; }
       var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs, docLang: state.docLang, currency: state.currency };
       state = clean(data); for (var k in keep) state[k] = keep[k];
-      save(); closeDrawer(); go(1); renderQuote();
+      save(); closeDrawer(); go(0); renderQuote();
       var b = $("#cvb-saved"); if (b) b.hidden = true;
     }, function () { msg(L("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"), "err"); });
   }
@@ -1044,32 +1038,34 @@
   }
 
   /* ---- persistent header, mobile action bar, deep link ---- */
-  function renderHead() {
-    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
-    var h = document.createElement("div"); h.className = "cvb-head";
-    h.innerHTML = '<span class="cvb-head-t">' + bi("Quotation Maker", "কোটেশন মেকার") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>";
-    panel.insertBefore(h, panel.firstChild);
+  /* Floating round Download + Preview buttons (right side, all tabs) + preview meta row. */
+  function renderFloat() {
+    if (root.querySelector(".cvb-float")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cvb-float";
+    wrap.innerHTML = '<button type="button" class="cvb-float-b primary" data-act="pdf" aria-label="' + esc(L("Download PDF", "PDF ডাউনলোড")) + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20.5h16"/></svg>' + '</button>'
+      + '<button type="button" class="cvb-float-b" data-act="preview" aria-label="' + esc(L("Preview", "প্রিভিউ")) + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>' + '</button>';
+    root.appendChild(wrap);
   }
-  function renderMbar() {
-    if (cvbEl.querySelector(".cvb-mbar")) return;
-    var m = document.createElement("div"); m.className = "cvb-mbar";
-    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
-      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
-      '<button type="button" class="cvb-mbar-add" data-act="addcontent">+ ' + bi("Add Content", "কনটেন্ট যোগ করুন") + "</button>";
-    cvbEl.appendChild(m);
+  function renderPvBar() {
+    var bar = root.querySelector(".cvb-pv-bar");
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="pdf"]');
+    if (btn) btn.remove();
+    if (!bar.querySelector(".cvb-pv-label")) {
+      var lab = document.createElement("span");
+      lab.className = "cvb-pv-label";
+      lab.textContent = "PREVIEW";
+      bar.insertBefore(lab, bar.firstChild);
+    }
+    if (!document.getElementById("cvb-tplname")) {
+      var pill = document.createElement("span");
+      pill.id = "cvb-tplname";
+      pill.className = "cvb-pv-pill";
+      bar.appendChild(pill);
+    }
+    if (pvNote) pvNote.className = "cvb-pv-pill";
   }
-  function closeAddSheet() { var s = root.querySelector(".cvb-addsheet"); if (s) s.remove(); }
-  function toggleAddSheet() {
-    var s = root.querySelector(".cvb-addsheet");
-    if (s) { s.remove(); return; }
-    var list = SECTIONS.map(function (sd) {
-      return '<button type="button" data-act="ov-sec" data-sec="' + sd.id + '"><span>' + sd.icon + "</span> " + bi(sd.en, sd.bn) + "</button>";
-    }).join("");
-    var sh = document.createElement("div"); sh.className = "cvb-addsheet";
-    sh.innerHTML = "<h3>" + bi("Add content", "কনটেন্ট যোগ করুন") + '</h3><div class="cvb-addsheet-list">' + list + '</div><button type="button" class="cvb-addsheet-x" data-act="addcontent">' + L("Close", "বন্ধ করুন") + "</button>";
-    root.appendChild(sh);
-  }
-  /* ?section=items opens the tool with that section's drawer open. */
   function deepLink() {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -1077,11 +1073,11 @@
       if (!sec) return;
       var sd = secDef(sec);
       if (!sd || sd.id !== sec) return;
-      go(1);
+      go(0);
       if (sec === "items" || sec === "terms") {
         var list = sec === "items" ? state.items : state.terms;
         if (list.length) openDrawer(sec, 0);
-        else { focusSec = sec; collapsed[sec] = false; renderBody(); }
+        else { if (sec === "items") itemsOpen = true; else termsOpen = true; renderBody(); }
         return;
       }
       openDrawer(sec);
@@ -1090,7 +1086,7 @@
 
   /* ---------------------------------------------------------------- start */
   load();
-  renderHead(); renderMbar(); renderTabs(); renderBody(); renderQuote(); watchAuth(); deepLink();
+  renderPvBar(); renderFloat(); renderTabs(); renderBody(); renderQuote(); watchAuth(); deepLink();
   new MutationObserver(function () { renderBody(true); renderQuote(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.__quotation = { state: function () { return state; }, go: go, render: renderQuote, clean: clean, totals: totals, buildQuote: buildQuote, addDays: addDays, setToday: function (v) { testToday = v; } };
 })();

@@ -285,9 +285,8 @@
   }
 
   var state = blank();
-  var step = 0; /* editor tab index: 0 Overview, 1 Content, 2 Customize, 3 Writing help */
-  var collapsed = {}; /* section id -> true when collapsed in the Content tab */
-  var focusSec = null; /* section id to open expanded when entering the Content tab */
+  var step = 0; /* editor tab index: 0 Content, 1 Customize, 2 Writing help (concept: Overview folded into Content) */
+  var firstOpen = true, itemsOpen = true, termsOpen = true; /* concept: first + list sections expand inline in Content */
   var drawerSec = null, pendingFocusK = null;
 
   function isEmpty() {
@@ -315,7 +314,6 @@
 
   /* ---------------------------------------------------------------- editor tabs */
   var TABS = [
-    { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "content", en: "Content", bn: "বিষয়বস্তু" },
     { id: "customize", en: "Customize", bn: "সাজান" },
     { id: "ai", en: "Writing help", bn: "লেখার সাহায্য" }
@@ -324,45 +322,31 @@
 
   function renderTabs() {
     stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (secDoneForTab(i) ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
+      return '<button type="button" class="cvb-tab' + (i === step ? " on" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="true"' : ' aria-current="false"') + ">" + bi(t.en, t.bn) + "</button>";
     }).join("");
-    var done = doneCount();
-    if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = Math.round(100 * done / SECTIONS.length) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
+    if (barEl) barEl.style.display = "none";
+    var cur = stepsEl.querySelector("[aria-current=\"true\"]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
   }
-  function secDoneForTab(i) { return i === 0 ? doneCount() === SECTIONS.length : i === 1 ? doneCount() > 0 : false; }
 
   function renderBody(keepFocus) {
     var t = TABS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     var html = "";
-    if (t.id === "overview") html = overviewPane();
-    else if (t.id === "content") html = contentPane();
+    if (t.id === "content") html = contentPane();
     else if (t.id === "customize") html = customizePane();
     else html = aiPane();
     bodyEl.innerHTML = html;
+    fitMinis();
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
     counter(); afterBody();
   }
   function counter() { var c = $("#cvb-sc"); if (c) { var w = wordCount(state.purpose); c.textContent = w + " " + L("words", "শব্দ"); } }
 
   /* ---------------------------------------------------------------- overview tab */
-  function overviewPane() {
+  function dataBlock() {
     var done = doneCount(), amt = parseAmount(state.amount);
-    var rows = SECTIONS.map(function (sd) {
-      var ok = secDone(sd.id);
-      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-sec" data-sec="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : sd.icon) + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        (ok ? esc(rowTitle(sd.id)) : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? L("Done", "শেষ") : L("To do", "বাকি")) + '</span><span class="cvb-ov-chev">›</span></button>';
-    }).join("");
-    return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
-      '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("See what is done and what is still missing, then jump straight to it.", "কী শেষ হয়েছে আর কী বাকি আছে দেখুন, তারপর সরাসরি সেখানে যান।") + "</p>" +
-      '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-prog"><i style="width:' + Math.round(100 * done / SECTIONS.length) + '%"></i></div>' +
-      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + done + " / " + SECTIONS.length + "</b><span>" + bi("Sections done", "সেকশন শেষ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + (amt > 0 ? esc(fmtMoney(amt)) : "—") + "</b><span>" + bi("Amount", "টাকার পরিমাণ") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + esc(methodLabel(state.method)) + "</b><span>" + bi("Payment method", "পেমেন্টের মাধ্যম") + "</span></div></div>" +
+    return       '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
       '<div class="cvb-status" role="status"></div>' +
-      '<div class="cvb-ov-list">' + rows + "</div>" +
       '<span class="cvb-lab">' + bi("Start from a preset", "প্রিসেট থেকে শুরু করুন") + '</span>' +
       '<div class="cvb-tools" style="margin-top:0;padding-top:0;border-top:0"><button type="button" data-act="preset" data-v="product">' + L("Product payment", "পণ্যের পেমেন্ট") + '</button><button type="button" data-act="preset" data-v="service">' + L("Service payment", "সেবার পেমেন্ট") + '</button><button type="button" data-act="preset" data-v="advance">' + L("Advance", "অগ্রিম") + '</button><button type="button" data-act="preset" data-v="rent">' + L("Rent", "ভাড়া") + '</button><button type="button" data-act="preset" data-v="loan">' + L("Loan repayment", "ঋণ পরিশোধ") + "</button></div>" +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + '</button>' +
@@ -374,34 +358,26 @@
   }
 
   /* ---------------------------------------------------------------- content tab */
-  function profileCard() {
-    var sg = state.sign, nm = (sg.business || "").trim();
-    var contact = [sg.phone, sg.address].filter(Boolean).join(" · ");
-    var initials = nm ? nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase() : "";
-    return '<div class="cvb-profile"><div class="cvb-profile-img">' + esc(initials || "◉") + '</div>' +
-      '<div class="cvb-profile-t"><b>' + esc(nm || L("Your business", "আপনার ব্যবসা")) + "</b><span>" + esc((sg.name || "") + (contact ? " · " + contact : "") || L("Add your business details", "আপনার ব্যবসার তথ্য যোগ করুন")) + "</span></div>" +
-      '<button type="button" class="cvb-profile-edit" data-act="open" data-sec="sign">' + L("Edit", "সম্পাদনা") + "</button></div>";
+  function countLabel(id) { return rowTitle(id); }
+  function secRow(sd) {
+    var hidden = state.secShow[sd.id] === false;
+    var open = (sd.id === "payer" && firstOpen) || (sd.id === "items" && itemsOpen) || (sd.id === "terms" && termsOpen);
+    return '<button type="button" class="cvb-sec-row' + (open ? " open" : "") + (hidden ? " off" : "") + '" data-act="sec-row" data-sec="' + sd.id + '" aria-expanded="' + (open ? "true" : "false") + '">'
+      + '<span class="cvb-sec-grip" aria-hidden="true">⋮⋮</span>'
+      + '<span class="cvb-sec-tile">' + esc(sd.icon) + '</span>'
+      + '<span class="cvb-sec-name">' + bi(sd.en, sd.bn) + '</span>'
+      + '<span class="cvb-sec-count">' + (hidden ? L("Hidden", "লুকানো") : esc(countLabel(sd.id))) + '</span>'
+      + '<span class="cvb-sec-chev" aria-hidden="true">›</span></button>';
   }
   function contentPane() {
-    var out = '<h2>' + bi("Content", "বিষয়বস্তু") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it and edit it. Use the eye to hide a section from the receipt.", "সেকশন খুলতে ট্যাপ করে সম্পাদনা করুন। চোখের চিহ্ন দিয়ে কোনো সেকশন রসিদ থেকে লুকাতে পারেন।") + "</p>" + profileCard();
+    var out = '<h2 class="cvb-h">' + bi("Sections", "সেকশনসমূহ") + '</h2><p class="cvb-tip">' + bi("Tap a section to open it. The first section edits right here; the rest open in a panel.", "সেকশন খুলতে ট্যাপ করুন। প্রথম সেকশন এখানেই সম্পাদনা করা যায়; বাকিগুলো প্যানেলে খুলবে।") + '</p><div class="cvb-sec-list">';
     SECTIONS.forEach(function (sd) {
-      var open = focusSec === sd.id || !collapsed[sd.id];
-      var hidden = state.secShow[sd.id] === false;
-      out += '<div class="cvb-sec' + (hidden ? " off" : "") + (secDone(sd.id) ? " done" : "") + '" data-sec="' + sd.id + '">' +
-        '<div class="cvb-sec-h"><button type="button" class="cvb-ic" data-act="collapse" data-sec="' + sd.id + '" aria-label="' + L("Open or close", "খুলুন বা বন্ধ করুন") + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<button type="button" class="cvb-sec-t" data-act="collapse" data-sec="' + sd.id + '"><span class="cvb-sec-ic">' + sd.icon + '</span><span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>" +
-        (secDone(sd.id) ? '<span class="cvb-sec-count">✓</span>' : "") + "</button>" +
-        '<button type="button" class="cvb-sec-eye' + (hidden ? " off" : "") + '" data-act="secEye" data-sec="' + sd.id + '" aria-label="' + L("Show or hide this section", "এই সেকশন দেখান বা লুকান") + '" aria-pressed="' + (!hidden) + '">' + (hidden ? "⊘" : "◉") + "</button></div>";
-      if (open) {
-        out += '<div class="cvb-sec-body"><button type="button" class="cvb-row" data-act="open" data-sec="' + sd.id + '"><span class="cvb-row-t">' + esc(rowTitle(sd.id)) + "</span>" +
-          (sd.id === "amount" && parseAmount(state.amount) > 0 ? "<small>" + esc(wordsEn(state.amount)) + "</small>" : "") +
-          '<span class="cvb-row-e">' + L("Edit", "সম্পাদনা") + " →</span></button></div>";
-      }
-      out += "</div>";
+      out += secRow(sd);
+      if (sd.id === "payer" && firstOpen) out += '<div class="cvb-inline-form"><div class="cvb-grid">' + drawerFields("payer") + "</div></div>";
     });
+    out += "</div>" + dataBlock();
     return out;
   }
-
   /* ---------------------------------------------------------------- customize tab */
   /* Real A4-ratio template miniature: the tool's own sheet renderer at
      small scale, sample content in the user's current colour/font.
@@ -413,6 +389,12 @@
       return '<span class="cvb-mini"><span class="cvb-mini-in">' + h + "</span></span>";
     } catch (e) { return thumb(t.id); }
   }
+  function fitMinis() { /* scale every template miniature so it renders fully inside its card */
+    var g = root.querySelector(".cvb-tpl"); if (!g) return;
+    var m = g.querySelector(".cvb-mini"); if (!m) return;
+    var w = m.clientWidth; if (w > 0) g.style.setProperty("--ms", (w / 794).toFixed(3));
+  }
+
   function tplName() {
     for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === state.tpl) return bi(TEMPLATES[i].en, TEMPLATES[i].bn);
     return state.tpl;
@@ -429,7 +411,7 @@
   }
   function customizePane() {
     var tp = TEMPLATES.map(function (t) {
-      return '<button type="button" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
+      return '<button type="button" class="cvb-tpl-btn' + (state.tpl === t.id ? " on" : "") + '" data-act="tpl" data-v="' + t.id + '" aria-pressed="' + (state.tpl === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-tick" aria-hidden="true">✓</span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
     var swHtml;
     if (window.SHChrome) {
@@ -456,7 +438,7 @@
     var sz = [["s", "Compact", "কমপ্যাক্ট", "12px"], ["m", "Standard", "স্ট্যান্ডার্ড", "13px"], ["l", "Large", "বড়", "14px"]].map(function (x) {
       return '<button type="button" class="cvb-size-btn" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '"><b>' + bi(x[1], x[2]) + "</b><span>" + esc(L("Text size", "লেখার আকার")) + "</span><i style=\"font-size:" + x[3] + "\">Aa · " + esc(L("Sample text", "নমুনা লেখা")) + "</i></button>";
     }).join("");
-    return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your receipt as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর রসিদ PDF হিসেবে সেভ করুন।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a template and colour, then save your receipt as a PDF.", "টেমপ্লেট ও রং বেছে নিন, তারপর রসিদ PDF হিসেবে সেভ করুন।") + "</p>" +
       '<div class="cvb-grid">' +
       '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Template", "টেমপ্লেট") + '</b><span class="cvb-sec-val">' + tplName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
       '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Colour", "রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + "</div>" +
@@ -505,7 +487,7 @@
     var examples = PURPOSE_EXAMPLES.map(function (ex, i) {
       return '<button type="button" class="cvb-chip" data-act="purpose-ex" data-v="' + i + '">' + esc(ex) + "</button>";
     }).join("");
-    return '<h2>' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Writing help", "লেখার সাহায্য") + '</h2><p class="cvb-tip">' + bi("Simple checks that run on your device. Nothing is sent anywhere.", "সহজ যাচাই আপনার ডিভাইসেই চলে। কিছুই কোথাও পাঠানো হয় না।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("Receipt checklist", "রসিদের যাচাই তালিকা") + "</h3>" +
       '<p class="cvb-ai-note">' + bi("What a valid receipt needs. The ticks update as you fill in the receipt.", "একটি বৈধ রসিদে যা যা থাকা দরকার। রসিদ ভরার সাথে সাথে টিকগুলো বদলায়।") + "</p>" + checks +
       '<p class="cvb-ai-note">' + bi("A plain receipt for money already received is not a stamped document. If the receipt also promises to pay money back later, it is a different document — get proper advice before using it that way.", "ইতিমধ্যে পাওয়া টাকার সাধারণ রসিদে স্ট্যাম্প লাগে না। রসিদে পরে টাকা ফেরত দেওয়ার প্রতিশ্রুতি থাকলে সেটি অন্য ধরনের দলিল — সেভাবে ব্যবহারের আগে সঠিক পরামর্শ নিন।") + "</p></div>" +
@@ -589,24 +571,43 @@
     }
     return "";
   }
+  var DRAWER_SUB = {
+    payer: ["Who paid you?", "কে আপনাকে টাকা দিয়েছে?"],
+    amount: ["How much was received, in taka.", "কত টাকা পাওয়া গেছে।"],
+    method: ["Cash, bKash, Nagad, bank or cheque.", "নগদ, বিকাশ, নগদ, ব্যাংক বা চেক।"],
+    purpose: ["What the payment is for.", "কী বাবদ পেমেন্ট।"],
+    meta: ["Receipt number and date.", "রসিদ নম্বর ও তারিখ।"],
+    sign: ["Who received the payment.", "কে টাকা গ্রহণ করেছে।"],
+  };
+  function drawerSub(secId) { var s = DRAWER_SUB[secId]; return s ? bi(s[0], s[1]) : ""; }
+  function visRow(secId) {
+    var shown = state.secShow[secId] !== false;
+    return '<label class="cvb-vis"><input type="checkbox" class="cvb-vis-cb" data-sec="' + secId + '"' + (shown ? " checked" : "") + '><span>' + bi("Show on this document", "এই ডকুমেন্টে দেখান") + "</span></label>";
+  }
   function openDrawer(secId) {
     closeDrawer();
     drawerSec = secId;
     var sd = secDef(secId);
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Content", "বিষয়বস্তু") + '</button><div><span class="cvb-drawer-sec">' + bi(sd.en, sd.bn) + '</span><h3>' + esc(rowTitle(secId)) + '</h3></div>' +
-      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields(secId) + "</div></div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    dr.innerHTML = '<div class="cvb-drawer-handle" aria-hidden="true"></div>'
+      + '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + bi(sd.en, sd.bn) + '</h3><p>' + drawerSub(secId) + '</p></div>'
+      + '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>'
+      + '<div class="cvb-drawer-body">' + visRow(secId) + '<div class="cvb-grid">' + drawerFields(secId) + "</div></div>"
+      + '<div class="cvb-drawer-foot"><button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-done">' + L("Done", "শেষ") + "</button></div>";
+    var scrim = document.createElement("div"); scrim.className = "cvb-scrim"; scrim.setAttribute("data-act", "drawer-close");
+    root.appendChild(scrim);
     root.appendChild(dr);
     counter();
     if (pendingFocusK) { var f = dr.querySelector('[data-k="' + pendingFocusK + '"]'); pendingFocusK = null; if (f) f.focus(); }
   }
+
   function renderDrawer() { if (drawerSec) { var keep = drawerSec; closeDrawer(); openDrawer(keep); } }
   function closeDrawer() {
     drawerSec = null;
     $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
+    $$(".cvb-scrim", root).forEach(function (el) { el.remove(); });
   }
+
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && drawerSec) closeDrawer(); });
 
   /* ---------------------------------------------------------------- view + tabs */
@@ -692,6 +693,7 @@
     var sample = isEmpty();
     sheetWrap.innerHTML = buildReceipt(sample ? sampleState() : state, sample);
     if (pvNote) pvNote.textContent = sample ? L("Example preview. Start typing to make it yours.", "এটি উদাহরণ। লিখতে শুরু করলেই আপনার রসিদ দেখাবে।") : L("Live preview", "লাইভ প্রিভিউ");
+      var tp = document.getElementById("cvb-tplname"); if (tp) tp.innerHTML = tplName();
     fit();
   }
   function fit() {
@@ -702,7 +704,7 @@
     var h = sheetWrap.offsetHeight * k;
     stage.style.height = (h + 28) + "px";
   }
-  window.addEventListener("resize", fit);
+  window.addEventListener("resize", function () { fit(); fitMinis(); });
 
   /* ---------------------------------------------------------------- text helpers (client-side only) */
   function shortenText(text) {
@@ -737,6 +739,7 @@
   function msg(t, kind) { var m = $("#cvb-msg"); if (m) { m.textContent = t || ""; m.className = "cvb-msg" + (kind ? " " + kind : ""); } }
   function onInput(e) {
     var t = e.target;
+    if (t.classList && t.classList.contains("cvb-vis-cb")) { state.secShow[t.getAttribute("data-sec")] = t.checked; changed(true); return; }
     if (t.id === "cvb-color-custom") { state.color = t.value; renderReceipt(); return; }
     var k = t.getAttribute && t.getAttribute("data-k");
     if (!k) return;
@@ -762,10 +765,8 @@
     var act = b.getAttribute("data-act"), v = b.getAttribute("data-v");
     var sec = b.getAttribute("data-sec");
     if (act === "view") { closeDrawer(); setView(v); return; }
-    if (act === "addcontent") { toggleAddSheet(); return; }
-    if (act === "ov-sec") { closeAddSheet(); focusSec = sec; collapsed[sec] = false; go(1); return; }
-    if (act === "collapse") { if (focusSec === sec) focusSec = null; collapsed[sec] = !collapsed[sec]; renderBody(); return; }
-    if (act === "secEye") { state.secShow[sec] = state.secShow[sec] === false; changed(true); return; }
+    if (act === "preview") { setView("preview"); var pv = root.querySelector(".cvb-pv"); if (pv && pv.scrollIntoView) pv.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (act === "sec-row") { if (sec === "payer") { firstOpen = !firstOpen; renderBody(); } else { openDrawer(sec); } return; }
     if (act === "open") { openDrawer(sec); return; }
     if (act === "drawer-close" || act === "drawer-done") { closeDrawer(); changed(false); return; }
     if (act === "tpl") { state.tpl = v; changed(true); return; }
@@ -855,7 +856,7 @@
       if (!data) { msg(L("No saved receipt in your profile yet.", "প্রোফাইলে এখনো কোনো রসিদ সেভ নেই।"), "err"); return; }
       var keep = { tpl: state.tpl, color: state.color, font: state.font, fs: state.fs };
       state = clean(data); for (var k in keep) state[k] = keep[k];
-      save(); closeDrawer(); go(1); renderReceipt();
+      save(); closeDrawer(); go(0); renderReceipt();
       var b = $("#cvb-saved"); if (b) b.hidden = true;
     }, function () { msg(L("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"), "err"); });
   }
@@ -908,32 +909,34 @@
   }
 
   /* ---- persistent header, mobile action bar, deep link ---- */
-  function renderHead() {
-    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
-    var h = document.createElement("div"); h.className = "cvb-head";
-    h.innerHTML = '<span class="cvb-head-t">' + bi("Money Receipt", "টাকার রসিদ") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="pdf">' + bi("Download PDF", "PDF ডাউনলোড") + "</button>";
-    panel.insertBefore(h, panel.firstChild);
+  /* Floating round Download + Preview buttons (right side, all tabs) + preview meta row. */
+  function renderFloat() {
+    if (root.querySelector(".cvb-float")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cvb-float";
+    wrap.innerHTML = '<button type="button" class="cvb-float-b primary" data-act="pdf" aria-label="' + esc(L("Download PDF", "PDF ডাউনলোড")) + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20.5h16"/></svg>' + '</button>'
+      + '<button type="button" class="cvb-float-b" data-act="preview" aria-label="' + esc(L("Preview", "প্রিভিউ")) + '">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>' + '</button>';
+    root.appendChild(wrap);
   }
-  function renderMbar() {
-    if (cvbEl.querySelector(".cvb-mbar")) return;
-    var m = document.createElement("div"); m.className = "cvb-mbar";
-    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
-      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
-      '<button type="button" class="cvb-mbar-add" data-act="addcontent">+ ' + bi("Add Content", "কনটেন্ট যোগ করুন") + "</button>";
-    cvbEl.appendChild(m);
+  function renderPvBar() {
+    var bar = root.querySelector(".cvb-pv-bar");
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="pdf"]');
+    if (btn) btn.remove();
+    if (!bar.querySelector(".cvb-pv-label")) {
+      var lab = document.createElement("span");
+      lab.className = "cvb-pv-label";
+      lab.textContent = "PREVIEW";
+      bar.insertBefore(lab, bar.firstChild);
+    }
+    if (!document.getElementById("cvb-tplname")) {
+      var pill = document.createElement("span");
+      pill.id = "cvb-tplname";
+      pill.className = "cvb-pv-pill";
+      bar.appendChild(pill);
+    }
+    if (pvNote) pvNote.className = "cvb-pv-pill";
   }
-  function closeAddSheet() { var s = root.querySelector(".cvb-addsheet"); if (s) s.remove(); }
-  function toggleAddSheet() {
-    var s = root.querySelector(".cvb-addsheet");
-    if (s) { s.remove(); return; }
-    var list = SECTIONS.map(function (sd) {
-      return '<button type="button" data-act="ov-sec" data-sec="' + sd.id + '"><span>' + sd.icon + "</span> " + bi(sd.en, sd.bn) + "</button>";
-    }).join("");
-    var sh = document.createElement("div"); sh.className = "cvb-addsheet";
-    sh.innerHTML = "<h3>" + bi("Add content", "কনটেন্ট যোগ করুন") + '</h3><div class="cvb-addsheet-list">' + list + '</div><button type="button" class="cvb-addsheet-x" data-act="addcontent">' + L("Close", "বন্ধ করুন") + "</button>";
-    root.appendChild(sh);
-  }
-  /* ?section=payer opens the tool with that section's drawer open. */
   function deepLink() {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -941,14 +944,14 @@
       if (!sec) return;
       var sd = secDef(sec);
       if (!sd || sd.id !== sec) return;
-      go(1);
+      go(0);
       openDrawer(sec);
     } catch (e) {}
   }
 
   /* ---------------------------------------------------------------- start */
   load();
-  renderHead(); renderMbar(); renderTabs(); renderBody(); renderReceipt(); watchAuth(); deepLink();
+  renderPvBar(); renderFloat(); renderTabs(); renderBody(); renderReceipt(); watchAuth(); deepLink();
   new MutationObserver(function () { renderBody(true); renderReceipt(); if (drawerSec) renderDrawer(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.__receipt = { state: function () { return state; }, go: go, render: renderReceipt, clean: clean, buildReceipt: buildReceipt, wordsEn: wordsEn, wordsBn: wordsBn, wordsFor: wordsFor, fmtMoney: fmtMoney, parseAmount: parseAmount };
 })();

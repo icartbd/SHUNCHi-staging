@@ -129,7 +129,7 @@
       { role: "Sales Assistant", company: "Rahim Store", place: "Dhaka", from: "Jun 2020", to: "Dec 2021", current: false, link: "", desc: "Helped customers, kept stock records and prepared daily sales reports." }],
     edu: [{ degree: "BBA, Marketing", school: "University of Dhaka", from: "2016", to: "2020", link: "", desc: "" }],
     skillGroups: [{ name: "Sales", items: "Customer service, Negotiation, Order management", level: "advanced" }, { name: "Tools", items: "Excel, POS software, WhatsApp Business", level: "intermediate" }],
-    langs: [{ name: "Bangla", level: "Native" }, { name: "English", level: "Fluent" }],
+    langs: [{ name: "Bangla", level: "native" }, { name: "English", level: "fluent" }],
     certs: [], projects: [], interests: [], orgs: [], refs: [],
     secShow: { personal: true, summary: true, exp: true, edu: true, skills: true, langs: true, certs: false, projects: false, interests: false, orgs: false, refs: false } };
   var state = blank();
@@ -430,17 +430,19 @@
     refs: ["Add reference", "রেফারেন্স যোগ করুন"]
   };
   function addLabel(secId) { var a = ADD_LABEL[secId]; return a ? bi(a[0], a[1]) : bi("Add", "যোগ করুন"); }
+  /* Returns HTML: user-data branches are escaped here, the langs branch is
+     bi() span HTML. Callers must insert it raw (no esc()). */
   function rowSub(id, e) {
     if (!e) return "";
-    if (id === "exp") return e.company || "";
-    if (id === "edu") return e.school || "";
+    if (id === "exp") return esc(e.company || "");
+    if (id === "edu") return esc(e.school || "");
     if (id === "skills") { var n = (e.items || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).length; return n ? n + " " + L(n === 1 ? "skill" : "skills", "টি স্কিল") : ""; }
-    if (id === "langs") { var lv = CVTXT.levels.en.indexOf(e.level); return lv >= 0 ? bi(CVTXT.levels.en[lv], CVTXT.levels.bn[lv]) : (e.level || ""); }
-    if (id === "certs") return [e.issuer, e.year].filter(Boolean).join(" · ");
-    if (id === "projects") return e.sub || "";
-    if (id === "interests") return e.desc || "";
-    if (id === "orgs") return e.position || "";
-    if (id === "refs") return [e.job, e.org].filter(Boolean).join(" · ");
+    if (id === "langs") { var enLv = CVTXT.en.lv[e.level], bnLv = CVTXT.bn.lv[e.level]; return (enLv && bnLv) ? bi(enLv, bnLv) : esc(e.level || ""); }
+    if (id === "certs") return [e.issuer, e.year].filter(Boolean).map(esc).join(" · ");
+    if (id === "projects") return esc(e.sub || "");
+    if (id === "interests") return esc(e.desc || "");
+    if (id === "orgs") return esc(e.position || "");
+    if (id === "refs") return [e.job, e.org].filter(Boolean).map(esc).join(" · ");
     return "";
   }
   function visRow(secId) {
@@ -488,7 +490,7 @@
       + skillPills()
       + dseg("level", L("Level", "স্তর"), [L("Beginner", "শুরুর"), L("Intermediate", "মাঝারি"), L("Advanced", "উন্নত")], ["basic", "intermediate", "advanced"]);
     if (secId === "langs") return dfld("name", L("Language", "ভাষা"), L("English", "ইংরেজি"))
-      + dselFld("level", L("Level", "স্তর"), isBn() ? CVTXT.levels.bn : CVTXT.levels.en, CVTXT.levels.en);
+      + dselFld("level", L("Level", "স্তর"), isBn() ? ["মাতৃভাষা", "সাবলীল", "ভালো", "প্রাথমিক"] : ["Native", "Fluent", "Good", "Basic"], ["native", "fluent", "good", "basic"]);
     if (secId === "certs") return dfld("title", L("Title", "শিরোনাম"), L("Digital Marketing Certificate", "ডিজিটাল মার্কেটিং সার্টিফিকেট"))
       + dfld("issuer", L("Issuer", "প্রদানকারী"), L("Google", "গুগল"))
       + '<div class="cvb-grid">' + dfld("year", L("Year", "সাল"), "2024") + dfld("link", L("Link (optional)", "লিংক (ঐচ্ছিক)"), "https://") + "</div>";
@@ -509,9 +511,11 @@
       + '<div class="cvb-grid">' + dfld("phone", L("Phone", "ফোন"), "01XXX-XXXXXX") + dfld("email", L("Email", "ইমেইল"), "name@example.com") + "</div>";
     return "";
   }
+  /* Returns HTML: addLabel is bi() span HTML; the edit branch escapes the
+     user-data row title here. Callers must insert it raw (no esc()). */
   function drawerFormLabel(secId) {
     if (!drawerDraft || drawerDraft.idx < 0) return addLabel(secId);
-    return L("Edit", "সম্পাদনা") + ": " + rowTitle(secId, drawerDraft.data);
+    return L("Edit", "সম্পাদনা") + ": " + esc(rowTitle(secId, drawerDraft.data));
   }
   function drawerEntryList(secId) {
     var def = secDef(secId), key = def.key, list = listOf(key);
@@ -519,7 +523,7 @@
     var h = '<div class="cvb-dlist"><div class="cvb-dlist-h">' + bi(def.en, def.bn) + " · " + list.length + "</div>";
     list.forEach(function (e, i) {
       var sub = rowSub(secId, e);
-      h += '<div class="cvb-drow' + (drawerDraft && drawerDraft.idx === i ? " on" : "") + '"><button type="button" class="cvb-drow-b" data-act="entry-pick" data-i="' + i + '"><span class="cvb-drow-t">' + esc(rowTitle(secId, e)) + "</span>" + (sub ? '<span class="cvb-drow-s">' + esc(sub) + "</span>" : "") + '</button><button type="button" class="cvb-drow-del" data-act="entry-del" data-i="' + i + '" aria-label="' + esc(L("Delete", "মুছুন")) + '">✕</button></div>';
+      h += '<div class="cvb-drow' + (drawerDraft && drawerDraft.idx === i ? " on" : "") + '"><button type="button" class="cvb-drow-b" data-act="entry-pick" data-i="' + i + '"><span class="cvb-drow-t">' + esc(rowTitle(secId, e)) + "</span>" + (sub ? '<span class="cvb-drow-s">' + sub + "</span>" : "") + '</button><button type="button" class="cvb-drow-del" data-act="entry-del" data-i="' + i + '" aria-label="' + esc(L("Delete", "মুছুন")) + '">✕</button></div>';
     });
     h += "</div>";
     return h;
@@ -567,27 +571,27 @@
     } else if (savedDraft) drawerDraft = savedDraft;
     var title = bi(def.en, def.bn), sub = drawerSub(secId);
     var h = '<div class="cvb-drawer-handle" aria-hidden="true"></div>';
-    h += '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + esc(title) + "</h3>" + (sub ? '<p>' + esc(sub) + "</p>" : "") + '</div><button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>';
+    h += '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + title + "</h3>" + (sub ? "<p>" + sub + "</p>" : "") + '</div><button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>';
     h += '<div class="cvb-drawer-body">';
     if (secId === "summary") {
       h += visRow(secId) + drawerFields(secId);
     } else {
       h += visRow(secId);
       h += drawerEntryList(secId);
-      h += '<div class="cvb-dform-h"><span>' + esc(drawerFormLabel(secId)) + "</span>";
+      h += '<div class="cvb-dform-h"><span>' + drawerFormLabel(secId) + "</span>";
       if (drawerDraft && drawerDraft.idx >= 0) h += '<button type="button" class="cvb-dnew" data-act="drawer-new">+ ' + bi("New", "নতুন") + "</button>";
       h += "</div>";
       h += drawerFields(secId);
       if (drawerDraft && drawerDraft.idx >= 0) h += drawerMoveRow(secId);
     }
     h += "</div>";
-    h += '<div class="cvb-drawer-err" role="alert">' + esc(drawerErr) + "</div>";
+    h += '<div class="cvb-drawer-err" role="alert">' + drawerErr + "</div>";
     h += '<div class="cvb-drawer-foot">';
     if (secId === "summary") {
       h += '<button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-done">' + L("Done", "সম্পন্ন") + "</button>";
     } else {
       var isNew = !drawerDraft || drawerDraft.idx < 0;
-      h += '<button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-add">' + (isNew ? esc(addLabel(secId)) : L("Save", "সেভ করুন")) + "</button>";
+      h += '<button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-add">' + (isNew ? addLabel(secId) : L("Save", "সেভ করুন")) + "</button>";
     }
     h += "</div>";
     var dr = document.createElement("div");
@@ -759,7 +763,7 @@
     raf = requestAnimationFrame(function () {
       var sample = isEmpty();
       sheetWrap.innerHTML = buildCV(sample ? SAMPLE_VIEW() : state, sample);
-      if (pvNote) pvNote.textContent = sample ? "নমুনা তথ্য · Sample data" : bi("Your CV", "আপনার সিভি");
+      if (pvNote) pvNote.innerHTML = sample ? "নমুনা তথ্য · Sample data" : bi("Your CV", "আপনার সিভি");
       var tp = $("#cvb-tplname");
       if (tp) tp.innerHTML = tplName(tplDef(state.tpl));
       fit();

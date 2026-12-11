@@ -175,7 +175,7 @@
   }
 
   var state = blank();
-  var step = 0; /* editor tab index: 0 Overview, 1 Applications, 2 Customize, 3 Follow-up help */
+  var step = 0; /* editor tab index: 0 Applications, 1 Customize, 2 Follow-up help */
   var editingId = null, draft = null; /* drawer state: null id = adding a new application */
   var copyMsg = ""; /* last copy confirmation, shown in the Follow-up help tab */
   var copiedTpl = "";
@@ -255,7 +255,6 @@
 
   /* ---------------------------------------------------------------- editor tabs */
   var TABS = [
-    { id: "overview", en: "Overview", bn: "সার্বিক" },
     { id: "apps", en: "Applications", bn: "আবেদন" },
     { id: "customize", en: "Customize", bn: "সাজান" },
     { id: "help", en: "Follow-up help", bn: "ফলো-আপ সাহায্য" }
@@ -264,35 +263,60 @@
 
   function renderTabs() {
     stepsEl.innerHTML = TABS.map(function (t, i) {
-      return '<button type="button" class="cvb-step' + (i === 1 && state.apps.length ? " done" : "") + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
+      return '<button type="button" class="cvb-tab' + (i === step ? " on" : "") + '" data-act="tab" data-step="' + i + '" data-go="' + i + '"' + (i === step ? ' aria-current="step"' : "") + ">" + bi(t.en, t.bn) + "</button>";
     }).join("");
-    var st = stats();
-    if (barEl && barEl.firstElementChild) barEl.firstElementChild.style.width = (st.total ? Math.min(100, Math.round(100 * st.responses / st.total)) : 0) + "%";
-    var cur = stepsEl.querySelector("[aria-current]"); if (cur) { try { var sr = stepsEl.getBoundingClientRect(), cr = cur.getBoundingClientRect(); if (cr.left < sr.left) stepsEl.scrollLeft -= sr.left - cr.left; else if (cr.right > sr.right) stepsEl.scrollLeft += cr.right - sr.right; } catch (e) {} }
+    var bar = $("#cvb-bar");
+    if (bar) bar.style.display = "none";
+    var barWrap = document.querySelector(".cvb-bar-wrap");
+    if (barWrap) barWrap.style.display = "none";
   }
+
   function renderBody(keepFocus) {
     var t = TABS[step];
     var fk = keepFocus && document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-k");
     var html = "";
-    if (t.id === "overview") html = overviewPane();
-    else if (t.id === "apps") html = appsPane();
+    if (t.id === "apps") html = appsPane();
     else if (t.id === "customize") html = customizePane();
     else html = helpPane();
     bodyEl.innerHTML = html;
     if (fk) { var el = bodyEl.querySelector('[data-k="' + fk + '"]'); if (el) { el.focus(); try { var n = el.value.length; el.setSelectionRange(n, n); } catch (e) {} } }
     afterBody();
+    fitMinis();
   }
-  function renderAll() { renderTabs(); renderBody(); renderReport(); applyTheme(); }
+  function renderAll() { renderTabs(); renderBody(); renderReport(); applyTheme(); fitMinis(); }
 
   /* ---------------------------------------------------------------- overview tab */
   function statusPill(a) { return '<span class="trk-pill st-' + a.status + '">' + esc(statusLabel(a.status)) + "</span>"; }
-  function overviewPane() {
+  /* Teal line icons for the section tiles (24px viewBox, stroke only).
+     Copied from the approved CV concept. */
+  var ICONS = {
+    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>',
+    briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12" rx="2.5"/><path d="M9 8V6.5A2.5 2.5 0 0 1 11.5 4h1A2.5 2.5 0 0 1 15 6.5V8"/><path d="M3.5 12.5h17"/></svg>',
+    grad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 8.5 12 13l9.5-4.5z"/><path d="M6.5 10.8V16c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-5.2"/><path d="M21 8.5V15"/></svg>',
+    sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5S9.4 5.8 12 3.5z"/></svg>',
+    medal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.2"/><path d="M12 6.8l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/><path d="M8.8 13.8 7 20.5l5-2.4 5 2.4-1.8-6.7"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7A2.5 2.5 0 0 1 6 4.5h3l2 2.5h7A2.5 2.5 0 0 1 20.5 9.5V17a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 17z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-9.7A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20z"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="10" r="2.4"/><path d="M3.5 19c.7-2.8 2.6-4.3 5-4.3s4.3 1.5 5 4.3"/><path d="M14.5 15.4c2.3.3 4.3 1.6 5 3.9"/></svg>',
+    idcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4"/><path d="M14.5 9.5H18M14.5 13H18"/></svg>'
+  };
+  function iconSvg(key) { return ICONS[key] || ICONS.doc; }
+  var STATUS_ICON = { applied: "doc", screening: "people", interview: "idcard", offer: "medal", rejected: "doc", withdrawn: "doc" };
+  /* Overview content (was its own tab): pipeline rows, needs-attention
+     lists, Save / Open / Example / Start over, profile-save status and
+     the login note. Lives at the bottom of the Applications tab. */
+  function overviewBottom() {
     var st = stats();
     var rows = STATUSES.map(function (sd) {
       var n = countByStatus(sd.id);
-      var ok = n > 0;
-      return '<button type="button" class="cvb-ov-row' + (ok ? " done" : "") + '" data-act="ov-status" data-v="' + sd.id + '"><span class="cvb-ov-ic">' + (ok ? "✓" : "○") + '</span><span class="cvb-ov-name">' + bi(sd.en, sd.bn) + '</span><span class="cvb-ov-count">' +
-        (ok ? esc(String(n) + " " + L(n === 1 ? "application" : "applications", n === 1 ? "টি আবেদন" : "টি আবেদন")) : L("Empty", "খালি")) + '</span><span class="cvb-ov-state">' + (ok ? String(n) : "—") + '</span></button>';
+      return '<button type="button" class="cvb-sec-row" data-act="ov-status" data-v="' + sd.id + '">'
+        + '<span class="cvb-sec-grip" aria-hidden="true">⋮⋮</span>'
+        + '<span class="cvb-sec-tile">' + iconSvg(STATUS_ICON[sd.id]) + "</span>"
+        + '<span class="cvb-sec-name">' + bi(sd.en, sd.bn) + "</span>"
+        + '<span class="cvb-sec-count">' + esc(String(n) + " " + L(n === 1 ? "application" : "applications", "টি আবেদন")) + "</span>"
+        + '<span class="cvb-sec-chev" aria-hidden="true">›</span></button>';
     }).join("");
     var overdue = overdueFollowups();
     var upcoming = upcomingDeadlines();
@@ -304,27 +328,23 @@
       var when = d === 0 ? L("today", "আজ") : d === 1 ? L("tomorrow", "আগামীকাল") : L("in " + d + " days", d + " দিন পর");
       return '<button type="button" class="trk-alert due" data-act="open" data-id="' + a.id + '"><span class="trk-alert-t"><b>' + esc(a.company) + '</b> — ' + esc(a.role) + '</span><span class="trk-alert-d">' + bi("Deadline ", "শেষ তারিখ ") + esc(fmtShort(a.deadline)) + " · " + esc(when) + "</span></button>";
     }).join("") : '<p class="trk-none">' + bi("No deadlines in the next 7 days.", "আগামী ৭ দিনে কোনো শেষ তারিখ নেই।") + "</p>";
-    return '<img class="cvb-brand" src="../assets/shunchi-logo.png" alt="SHUNCHi" onerror="this.style.display=\'none\'">' +
-      '<h2>' + bi("Overview", "সার্বিক") + '</h2><p class="cvb-tip">' + bi("How your job search is going, what needs attention, and where each application stands.", "চাকরি খোঁজার অগ্রগতি কেমন, কীসে নজর দিতে হবে, আর প্রতিটি আবেদন কোথায় আছে।") + "</p>" +
-      '<div id="cvb-saved" class="cvb-saved" hidden></div>' +
-      '<div class="cvb-ov-prog"><i style="width:' + st.rate + '%"></i></div>' +
-      '<div class="cvb-ov-stats"><div class="cvb-ov-stat"><b>' + st.total + "</b><span>" + bi("Applications", "আবেদন") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + st.inProgress + "</b><span>" + bi("In progress", "চলমান") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + st.interviews + "</b><span>" + bi("Interviews", "সাক্ষাৎকার") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + st.offers + "</b><span>" + bi("Offers", "অফার") + "</span></div>" +
-      '<div class="cvb-ov-stat"><b>' + st.rate + "%</b><span>" + bi("Response rate", "উত্তরের হার") + "</span></div></div>" +
-      '<p class="trk-bench">' + bi("Context: most online applications get a 2–3% reply rate, and about 75% get no reply at all — a low rate is normal, not a failure. Your rate here is counted from your own applications.", "প্রসঙ্গ: অনলাইন আবেদনের বেশির ভাগের উত্তর আসে মাত্র ২–৩%, আর প্রায় ৭৫% আবেদনের কোনো উত্তরই আসে না — কম হার স্বাভাবিক, ব্যর্থতা নয়। এখানে আপনার হার আপনার নিজের আবেদন থেকেই হিসাব করা।") + "</p>" +
-      '<div class="cvb-status" role="status"></div>' +
-      '<div class="cvb-ov-list">' + rows + "</div>" +
-      '<span class="cvb-lab">' + bi("Needs attention", "নজর দিন") + "</span>" + overHtml +
-      '<span class="cvb-lab">' + bi("Deadlines in the next 7 days", "আগামী ৭ দিনের শেষ তারিখ") + "</span>" + upHtml +
-      '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="add">' + bi("Add application", "আবেদন যোগ করুন") + '</button>' +
-      '<button type="button" class="btn btn-ghost" data-act="pdf">' + bi("Download report (PDF)", "রিপোর্ট PDF ডাউনলোড") + "</button></div>" +
-      '<div class="cvb-tools"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button><button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button><input type="file" id="cvb-file" accept="application/json,.json" hidden></div>' +
-      '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button>" +
-      '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>' +
-      '<p class="cvb-priv">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
+    return '<h2 class="cvb-h">' + bi("Pipeline", "পাইপলাইন") + "</h2>"
+      + '<p class="cvb-tip">' + bi("Where each application stands. Tap a row to filter the list.", "প্রতিটি আবেদন কোথায় আছে। তালিকা ছাঁকতে লাইনে ট্যাপ করুন।") + "</p>"
+      + '<div class="cvb-sec-list">' + rows + "</div>"
+      + '<p class="trk-bench">' + bi("Context: most online applications get a 2–3% reply rate, and about 75% get no reply at all — a low rate is normal, not a failure. Your rate here is counted from your own applications.", "প্রসঙ্গ: অনলাইন আবেদনের বেশির ভাগের উত্তর আসে মাত্র ২–৩%, আর প্রায় ৭৫% আবেদনের কোনো উত্তরই আসে না — কম হার স্বাভাবিক, ব্যর্থতা নয়। এখানে আপনার হার আপনার নিজের আবেদন থেকেই হিসাব করা।") + "</p>"
+      + '<div id="cvb-saved" class="cvb-saved" hidden></div>'
+      + '<div class="cvb-status" role="status"></div>'
+      + '<span class="cvb-lab">' + bi("Needs attention", "নজর দিন") + "</span>" + overHtml
+      + '<span class="cvb-lab">' + bi("Deadlines in the next 7 days", "আগামী ৭ দিনের শেষ তারিখ") + "</span>" + upHtml
+      + '<div class="cvb-data"><button type="button" data-act="loadfile">' + L("Open a saved file", "সেভ করা ফাইল খুলুন") + '</button>'
+      + '<button type="button" data-act="sample">' + L("Fill with an example", "উদাহরণ দিয়ে ভরুন") + '</button>'
+      + '<button type="button" class="cvb-quiet" data-act="clear">' + L("Start over", "নতুন করে শুরু") + "</button></div>"
+      + '<input type="file" id="cvb-file" accept="application/json,.json" hidden>'
+      + '<p class="cvb-lognote" id="cvb-lognote"></p>'
+      + '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>'
+      + '<p class="cvb-priv">' + bi("Your tracker is built on this device. When you download the report, a copy is saved to your SHUNCHi profile, so you can open it again any time from My account.", "ট্র্যাকার আপনার ডিভাইসেই তৈরি হয়। রিপোর্ট ডাউনলোড করলে একটি কপি আপনার SHUNCHi প্রোফাইলে সেভ থাকে, যাতে আমার অ্যাকাউন্ট থেকে যেকোনো সময় আবার খুলতে পারেন।") + "</p>";
   }
+
 
   /* One application as a card row: the editor column is only 520px wide, so a
      7-column table squeezes dates and pills until they overlap. Cards show
@@ -353,10 +373,9 @@
   }
   function statsCard() {
     var st = stats();
-    return '<div class="cvb-profile"><div class="cvb-profile-img">' + st.total + '</div>' +
-      '<div class="cvb-profile-t"><b>' + st.total + " " + L("applications", "টি আবেদন") + "</b><span>" + st.inProgress + " " + L("in progress", "চলমান") + " · " + st.interviews + " " + L("interviews", "সাক্ষাৎকার") + " · " + st.offers + " " + L("offers", "অফার") + " · " + st.rate + "% " + L("response rate", "উত্তরের হার") + "</span></div>" +
-      '<button type="button" class="cvb-profile-edit" data-act="add">' + L("Add application", "আবেদন যোগ করুন") + "</button></div>";
+    return '<div class="trk-statsline"><b>' + st.total + " " + L("applications", "টি আবেদন") + "</b><span>" + st.inProgress + " " + L("in progress", "চলমান") + " · " + st.interviews + " " + L("interviews", "সাক্ষাৎকার") + " · " + st.offers + " " + L("offers", "অফার") + " · " + st.rate + "% " + L("response rate", "উত্তরের হার") + "</span></div>";
   }
+
   function appsPane() {
     var filters = '<button type="button" class="cvb-chip' + (state.filter === "all" ? " on" : "") + '" data-act="filter" data-v="all">' + L("All", "সব") + " (" + state.apps.length + ")</button>" +
       STATUSES.map(function (sd) {
@@ -374,13 +393,12 @@
     } else {
       body = '<div class="trk-list">' + (list.length ? list.map(listCard).join("") : '<p class="trk-none">' + bi("Nothing with this status yet.", "এই অবস্থায় এখনো কিছু নেই।") + "</p>") + "</div>";
     }
-    return '<h2>' + bi("Applications", "আবেদন") + '</h2><p class="cvb-tip">' + bi("One row per application. Tap a row to edit it, change its status as it moves, and keep a follow-up date on every open one.", "প্রতিটি আবেদনের জন্য এক লাইন। সম্পাদনা করতে লাইনে ট্যাপ করুন, এগোলে অবস্থা বদলান, আর খোলা প্রতিটি আবেদনে ফলো-আপের তারিখ রাখুন।") + "</p>" + statsCard() +
+    return '<h2 class="cvb-h">' + bi("Applications", "আবেদন") + '</h2><p class="cvb-tip">' + bi("One row per application. Tap a row to edit it, change its status as it moves, and keep a follow-up date on every open one.", "প্রতিটি আবেদনের জন্য এক লাইন। সম্পাদনা করতে লাইনে ট্যাপ করুন, এগোলে অবস্থা বদলান, আর খোলা প্রতিটি আবেদনে ফলো-আপের তারিখ রাখুন।") + "</p>" + statsCard() +
       '<div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="add">' + bi("Add application", "আবেদন যোগ করুন") + "</button>" +
       '<div class="cvb-seg trk-viewseg"><button type="button" data-act="view" data-v="list" aria-pressed="' + (state.view === "list") + '">' + bi("List", "তালিকা") + '</button><button type="button" data-act="view" data-v="board" aria-pressed="' + (state.view === "board") + '">' + bi("Board", "বোর্ড") + "</button></div></div>" +
       '<div class="cvb-chips">' + filters + "</div>" +
       '<label class="cvb-f trk-sort"><span>' + bi("Sort by", "সাজান") + '</span><select data-k="sort">' + sortOpts + "</select></label>" +
-      body +
-      '<p class="cvb-msg" id="cvb-msg" role="status" aria-live="polite"></p>';
+      body + overviewBottom();
   }
 
   /* ---------------------------------------------------------------- customize tab */
@@ -419,14 +437,14 @@
   }
   function customizePane() {
     var tp = THEMES.map(function (t) {
-      return '<button type="button" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (state.theme === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
+      return '<button type="button" class="cvb-tpl-btn' + (state.theme === t.id ? " on" : "") + '" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (state.theme === t.id) + '">' + miniFor(t) + '<span class="cvb-tpl-tick" aria-hidden="true">✓</span><span class="cvb-tpl-name">' + bi(t.en, t.bn) + "</span></button>";
     }).join("");
     var swHtml;
     if (window.SHChrome) {
       swHtml = SHChrome.COLOR_GROUPS.map(function (g) {
         return '<div class="cvb-sw-group"><span>' + bi(g.en, g.bn) + '</span><div class="cvb-sw-grid">' + g.colors.map(function (c) {
           var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
-          return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '"></button>';
+          return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(SHChrome.colorName(c, isBn())) + " · " + c + '"></button>';
         }).join("") + "</div></div>";
       }).join("");
     } else {
@@ -438,7 +456,7 @@
     var extra = '<div class="cvb-sw-extra"><label class="cvb-sw-custom" title="' + esc(L("Pick any colour", "যেকোনো রং বেছে নিন")) + '">+<input type="color" id="cvb-color-custom" value="' + esc((state.color || themeOf(state.theme).accent || "#1F62E8").toLowerCase()) + '" aria-label="' + esc(L("Custom colour", "নিজের রং")) + '"></label>' +
       (recents.length ? '<span class="cvb-sw-recent"><span>' + L("Recent", "সাম্প্রতিক") + "</span>" + recents.map(function (c) {
         var nm = bi(SHChrome.colorName(c, false), SHChrome.colorName(c, true));
-        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(nm) + " · " + c + '"></button>';
+        return '<button type="button" data-act="color" data-v="' + c + '" style="background:' + c + '" aria-pressed="' + (state.color === c) + '" aria-label="' + esc(SHChrome.colorName(c, isBn())) + " · " + c + '"></button>';
       }).join("") + "</span>" : "") + "</div>";
     var fs = Object.keys(FONTS).map(function (k) {
       return '<button type="button" class="cvb-font-btn" data-act="font" data-v="' + k + '" aria-pressed="' + (state.font === k) + '" style="font-family:' + FONTS[k].css + '"><b>' + bi(FONTS[k].en, FONTS[k].bn) + "</b><small>The quick brown fox · বাংলা নমুনা</small></button>";
@@ -447,14 +465,14 @@
       return '<button type="button" class="cvb-size-btn" data-act="fs" data-v="' + x[0] + '" aria-pressed="' + (state.fs === x[0]) + '"><b>' + bi(x[1], x[2]) + "</b><span>" + esc(L("Text size", "লেখার আকার")) + "</span><i style=\"font-size:" + x[3] + "\">Aa · " + esc(L("Sample text", "নমুনা লেখা")) + "</i></button>";
     }).join("");
     var vw = [["list", "List", "তালিকা"], ["board", "Board", "বোর্ড"]].map(function (x) { return '<button type="button" data-act="view" data-v="' + x[0] + '" aria-pressed="' + (state.view === x[0]) + '">' + bi(x[1], x[2]) + "</button>"; }).join("");
-    return '<h2>' + bi("Customize", "সাজান") + '</h2><p class="cvb-tip">' + bi("Pick a board theme and colour, then download your report as a PDF.", "বোর্ডের থিম ও রং বেছে নিন, তারপর রিপোর্ট PDF হিসেবে ডাউনলোড করুন।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Board themes", "বোর্ডের থিম") + '</h2><p class="cvb-tip">' + bi("Pick a board theme and colour, then download your report as a PDF.", "বোর্ডের থিম ও রং বেছে নিন, তারপর রিপোর্ট PDF হিসেবে ডাউনলোড করুন।") + "</p>" +
       '<div class="cvb-grid">' +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Board theme", "বোর্ডের থিম") + '</b><span class="cvb-sec-val">' + esc(themeName()) + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Accent colour", "অ্যাকসেন্ট রং") + '</b><span class="cvb-sec-val">' + esc(colorLabel()) + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + '<div class="cvb-tools" style="margin-top:10px;padding-top:0;border-top:0"><button type="button" data-act="colorreset">' + L("Theme colour", "থিমের রং") + "</button></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Board theme", "বোর্ডের থিম") + '</b><span class="cvb-sec-val">' + themeName() + '</span></div><div class="cvb-tpl">' + tp + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Accent colour", "অ্যাকসেন্ট রং") + '</b><span class="cvb-sec-val">' + colorLabel() + '</span></div><div class="cvb-sw">' + swHtml + "</div>" + extra + '<div class="cvb-tools" style="margin-top:10px;padding-top:0;border-top:0"><button type="button" data-act="colorreset">' + L("Theme colour", "থিমের রং") + "</button></div>" +
       '<p class="cvb-sec-note">' + bi("Picking a colour re-tints the accent inside the chosen theme. “Theme colour” goes back to the theme default.", "রং বাছলে থিমের ভেতরে অ্যাকসেন্ট রংটি বদলে যায়। “থিমের রং” চাপলে থিমের আসল রং ফিরে আসে।") + "</p></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Font", "ফন্ট") + '</b><span class="cvb-sec-val">' + esc(bi(FONTS[state.font].en, FONTS[state.font].bn)) + '</span></div><div class="cvb-font">' + fs + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Text size", "লেখার আকার") + '</b><span class="cvb-sec-val">' + esc(sizeName()) + '</span></div><div class="cvb-size">' + sz + "</div></div>" +
-      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("List view", "তালিকার ধরন") + '</b><span class="cvb-sec-val">' + esc(state.view === "board" ? bi("Board", "বোর্ড") : bi("List", "তালিকা")) + '</span></div><div class="cvb-seg">' + vw + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Font", "ফন্ট") + '</b><span class="cvb-sec-val">' + bi(FONTS[state.font].en, FONTS[state.font].bn) + '</span></div><div class="cvb-font">' + fs + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("Text size", "লেখার আকার") + '</b><span class="cvb-sec-val">' + sizeName() + '</span></div><div class="cvb-size">' + sz + "</div></div>" +
+      '<div class="w2"><div class="cvb-sec-head"><b>' + bi("List view", "তালিকার ধরন") + '</b><span class="cvb-sec-val">' + (state.view === "board" ? bi("Board", "বোর্ড") : bi("List", "তালিকা")) + '</span></div><div class="cvb-seg">' + vw + "</div></div>" +
       '<div class="w2"><div class="cvb-actions"><button type="button" class="btn btn-primary" data-act="pdf">' + bi("Download report (PDF)", "রিপোর্ট PDF ডাউনলোড") + "</button>" +
       '<button type="button" class="btn btn-ghost" data-act="savefile">' + bi("Save to a file", "ফাইলে সেভ রাখুন") + "</button></div>" +
       '<div class="cvb-status" role="status"></div>' +
@@ -479,7 +497,7 @@
         '<button type="button" class="btn btn-ghost" data-act="use-app" data-v="' + tpl.id + '">' + bi("Use an application", "একটি আবেদন বেছে নিন") + "</button></div>" +
         (copiedTpl === tpl.id && copyMsg ? '<p class="cvb-ai-ok">' + esc(copyMsg) + "</p>" : "") + "</div>";
     }).join("");
-    return '<h2>' + bi("Follow-up help", "ফলো-আপ সাহায্য") + '</h2><p class="cvb-tip">' + bi("Ready follow-up emails. Copy one, fill in the brackets, and send it. Timing matters more than length: one short follow-up per stage is enough.", "তৈরি ফলো-আপ ইমেইল। একটা কপি করুন, বন্ধনীর জায়গাগুলো পূরণ করুন, পাঠিয়ে দিন। দৈর্ঘ্যের চেয়ে সময় গুরুত্বপূর্ণ: প্রতি ধাপে একটি ছোট ফলো-আপই যথেষ্ট।") + "</p>" +
+    return '<h2 class="cvb-h">' + bi("Follow-up help", "ফলো-আপ সাহায্য") + '</h2><p class="cvb-tip">' + bi("Ready follow-up emails. Copy one, fill in the brackets, and send it. Timing matters more than length: one short follow-up per stage is enough.", "তৈরি ফলো-আপ ইমেইল। একটা কপি করুন, বন্ধনীর জায়গাগুলো পূরণ করুন, পাঠিয়ে দিন। দৈর্ঘ্যের চেয়ে সময় গুরুত্বপূর্ণ: প্রতি ধাপে একটি ছোট ফলো-আপই যথেষ্ট।") + "</p>" +
       '<div class="cvb-ai"><h3>' + bi("When to follow up", "কখন ফলো-আপ করবেন") + "</h3>" +
       '<p class="cvb-ai-note">' + bi("After applying: 5–7 business days later. After an interview: within 24 hours. If they gave you a date: check in about a week after that date. Most replies arrive within a week — the median is about 7 days — so if nothing comes in two weeks, treat it as a silent no and move on.", "আবেদনের পর: ৫–৭ কর্মদিবস পর। সাক্ষাৎকারের পর: ২৪ ঘণ্টার মধ্যে। জানানোর তারিখ দিলে: সেই তারিখের প্রায় এক সপ্তাহ পর খোঁজ নিন। বেশির ভাগ উত্তর এক সপ্তাহের মধ্যে আসে — মাঝামাঝি সময় প্রায় ৭ দিন — তাই দুই সপ্তাহে কিছু না এলে এগিয়ে যান।") + "</p></div>" +
       cards;
@@ -512,6 +530,7 @@
       (state.apps.length ? '<table class="trk-report-t"><thead><tr><th>' + bi("Company / Role", "প্রতিষ্ঠান / পদ") + "</th><th>" + bi("Applied", "আবেদন") + "</th><th>" + bi("Status", "অবস্থা") + "</th><th>" + bi("Deadline", "শেষ তারিখ") + "</th><th>" + bi("Follow-up", "ফলো-আপ") + "</th></tr></thead><tbody>" + rows + "</tbody></table>"
         : '<p class="trk-none">' + bi("No applications yet. Add one from the Applications tab.", "এখনো কোনো আবেদন নেই। আবেদন ট্যাব থেকে একটি যোগ করুন।") + "</p>") +
       '<p class="trk-report-f">SHUNCHi · ' + bi("Job Application Tracker", "চাকরির আবেদন ট্র্যাকার") + "</p></div>";
+    var tp = $("#cvb-tplname"); if (tp) tp.innerHTML = themeName();
   }
 
   /* ---------------------------------------------------------------- drawer (add / edit one application) */
@@ -548,18 +567,26 @@
     draft = existing ? JSON.parse(JSON.stringify(existing)) : blankApp();
     var title = existing ? (existing.company || existing.role) : L("New application", "নতুন আবেদন");
     var dr = document.createElement("div"); dr.className = "cvb-drawer"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-    dr.innerHTML = '<div class="cvb-drawer-h"><button type="button" class="cvb-drawer-back" data-act="drawer-close">‹ ' + bi("Applications", "আবেদন") + '</button><div><span class="cvb-drawer-sec">' + bi("Application", "আবেদন") + '</span><h3>' + esc(title) + '</h3></div>' +
-      '<button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + L("Close", "বন্ধ করুন") + '">✕</button></div>' +
-      '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields() + "</div>" +
-      (existing ? '<button type="button" class="cvb-drawer-del" data-act="del" data-id="' + existing.id + '">' + L("Delete this application", "এই আবেদনটি মুছুন") + "</button>" : "") + "</div>" +
-      '<div class="cvb-drawer-bar"><button type="button" class="btn btn-ghost cvb-drawer-preview" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button><button type="button" class="btn btn-primary" data-act="drawer-save">' + L("Save", "সেভ করুন") + "</button></div>";
+    dr.innerHTML = '<div class="cvb-drawer-handle" aria-hidden="true"></div>'
+      + '<div class="cvb-drawer-head"><div class="cvb-drawer-t"><h3>' + esc(title) + "</h3><p>" + bi("Add or edit the details of one application.", "একটি আবেদনের বিস্তারিত যোগ বা সম্পাদনা করুন।") + '</p></div><button type="button" class="cvb-drawer-x" data-act="drawer-close" aria-label="' + esc(L("Close", "বন্ধ করুন")) + '">✕</button></div>'
+      + '<div class="cvb-drawer-body"><div class="cvb-grid">' + drawerFields() + "</div>"
+      + (existing ? '<button type="button" class="cvb-drawer-del" data-act="del" data-id="' + existing.id + '">' + L("Delete this application", "এই আবেদনটি মুছুন") + "</button>" : "") + "</div>"
+      + '<div class="cvb-drawer-err" role="alert"></div>'
+      + '<div class="cvb-drawer-foot"><button type="button" class="cvb-btn ghost" data-act="drawer-close">' + L("Cancel", "বাতিল") + '</button><button type="button" class="cvb-btn primary" data-act="drawer-save">' + L("Save", "সেভ করুন") + "</button></div>";
+    var scrim = document.createElement("div");
+    scrim.className = "cvb-scrim";
+    scrim.setAttribute("data-act", "drawer-close");
+    root.appendChild(scrim);
     root.appendChild(dr);
     var f = dr.querySelector('[data-dk="company"]'); if (f) f.focus();
   }
+
   function closeDrawer() {
     editingId = null; draft = null;
     $$(".cvb-drawer", root).forEach(function (el) { el.remove(); });
+    $$(".cvb-scrim", root).forEach(function (el) { el.remove(); });
   }
+
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && draft) closeDrawer(); });
   function saveDraft() {
     if (!draft) return;
@@ -595,10 +622,10 @@
   }
   function go(i) {
     step = Math.max(0, Math.min(TABS.length - 1, i));
-    renderTabs(); renderBody();
-    var top = $("#cvb-top");
-    if (top && window.innerWidth <= 1020) { setView("edit"); var y = cvbEl.getBoundingClientRect().top + window.pageYOffset - 76; window.scrollTo({ top: Math.max(0, y), behavior: "auto" }); }
+    if (step === 0) setView("edit");
+    renderTabs(); renderBody(); fitMinis();
   }
+
   function changed(rebuild) { save(); scheduleAutosave(); if (rebuild) renderAll(); else { renderTabs(); renderReport(); applyTheme(); } }
 
   /* ---------------------------------------------------------------- copy template */
@@ -653,9 +680,11 @@
     if (!b) return;
     var act = b.getAttribute("data-act"), v = b.getAttribute("data-v");
     var id = b.getAttribute("data-id");
+    if (act === "tab") { go(+b.getAttribute("data-step")); return; }
+    if (act === "preview") { var pv = root.querySelector(".cvb-pv"); if (pv && pv.scrollIntoView) pv.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (act === "view" && (v === "preview" || v === "edit")) { closeDrawer(); setView(v); return; }
     if (act === "view") { state.view = v; changed(true); return; }
-    if (act === "ov-status") { state.filter = v; go(1); return; }
+    if (act === "ov-status") { state.filter = v; go(0); return; }
     if (act === "add") { openDrawer(null); return; }
     if (act === "open") { openDrawer(id); return; }
     if (act === "del") { deleteApp(id); return; }
@@ -753,7 +782,7 @@
       if (!data) { msg(L("No saved tracker in your profile yet.", "প্রোফাইলে এখনো কোনো ট্র্যাকার সেভ নেই।"), "err"); return; }
       var keep = { theme: state.theme, color: state.color, font: state.font, fs: state.fs, view: state.view };
       state = clean(data); for (var k in keep) state[k] = keep[k];
-      save(); closeDrawer(); go(1); renderReport();
+      save(); closeDrawer(); go(0); renderReport();
       var b = $("#cvb-saved"); if (b) b.hidden = true;
     }, function () { msg(L("Could not open it. Check your internet and try again.", "খোলা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"), "err"); });
   }
@@ -804,37 +833,92 @@
     fr.readAsText(file);
   }
 
-  /* ---- persistent header, mobile action bar, deep link ---- */
-  function renderHead() {
-    var panel = $("#cvb-top"); if (!panel || panel.querySelector(".cvb-head")) return;
-    var h = document.createElement("div"); h.className = "cvb-head";
-    h.innerHTML = '<span class="cvb-head-t">' + bi("Job Application Tracker", "চাকরির আবেদন ট্র্যাকার") + '</span><button type="button" class="btn btn-primary cvb-head-dl" data-act="pdf">' + bi("Download report", "রিপোর্ট ডাউনলোড") + "</button>";
-    panel.insertBefore(h, panel.firstChild);
+  /* Miniature fit (concept): the sheet inside a template miniature is
+     794px wide (480px for the interview card). Scale it to the miniature
+     box's real width so it never clips. Falls back to the CSS --ms scale
+     when the box has no layout yet (hidden tab / jsdom). */
+  function fitMinis() {
+    $$(".cvb-mini", root).forEach(function (box) {
+      var inner = box.querySelector(".cvb-mini-in");
+      if (!inner) return;
+      var w = box.clientWidth;
+      if (!w) return;
+      var iw = inner.clientWidth || 794;
+      if (!iw) return;
+      inner.style.transform = "translateX(-50%) scale(" + (w / iw).toFixed(4) + ")";
+    });
   }
-  function renderMbar() {
-    if (cvbEl.querySelector(".cvb-mbar")) return;
-    var m = document.createElement("div"); m.className = "cvb-mbar";
-    m.innerHTML = '<button type="button" class="cvb-mbar-pv" data-act="view" data-v="preview">' + bi("Preview", "প্রিভিউ") + '</button>' +
-      '<button type="button" class="cvb-mbar-ed" data-act="view" data-v="edit">' + bi("Edit", "সম্পাদনা") + "</button>" +
-      '<button type="button" class="cvb-mbar-add" data-act="add">+ ' + bi("Add application", "আবেদন যোগ করুন") + "</button>";
-    cvbEl.appendChild(m);
+  window.addEventListener("resize", fitMinis);
+  /* Floating round Download + Preview buttons (right side, all tabs).
+     Concept design: two 56px circles, stacked vertically. Download keeps
+     the existing login gate (data-act="pdf"); Preview scrolls to the live
+     preview. These replace the old persistent header Download button and
+     the mobile bottom bar. */
+  function renderFloat() {
+    if (root.querySelector(".cvb-float")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "cvb-float";
+    wrap.innerHTML = '<button type="button" class="cvb-float-b primary" data-act="pdf" aria-label="' + esc(L("Download report (PDF)", "রিপোর্ট PDF ডাউনলোড")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20.5h16"/></svg></button>'
+      + '<button type="button" class="cvb-float-b" data-act="preview" aria-label="' + esc(L("Preview", "প্রিভিউ")) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    root.appendChild(wrap);
   }
+  /* Preview meta row: PREVIEW label + template pill. Removes the template's
+     Download button (the floating button replaces it). */
+  function renderPvBar() {
+    var bar = root.querySelector(".cvb-pv-bar");
+    if (!bar) return;
+    var btn = bar.querySelector('[data-act="pdf"]');
+    if (btn) btn.remove();
+    if (!bar.querySelector(".cvb-pv-label")) {
+      var lab = document.createElement("span");
+      lab.className = "cvb-pv-label";
+      lab.textContent = "PREVIEW";
+      bar.insertBefore(lab, bar.firstChild);
+    }
+    if (!bar.querySelector("#cvb-tplname")) {
+      var pill = document.createElement("span");
+      pill.id = "cvb-tplname";
+      pill.className = "cvb-pv-pill";
+      bar.appendChild(pill);
+    }
+    if (typeof pvNote !== "undefined" && pvNote) pvNote.className = "cvb-pv-pill";
+  }
+  /* Concept fonts (Manrope + Noto Sans Bengali), graceful fallback to the
+     site fonts (DM Sans / Anek Bangla) if the CDN is unreachable. */
+  function injectFonts() {
+    if (document.querySelector("link[data-cvb-fonts]")) return;
+    var l1 = document.createElement("link");
+    l1.setAttribute("data-cvb-fonts", "");
+    l1.rel = "preconnect"; l1.href = "https://fonts.googleapis.com";
+    var l2 = document.createElement("link");
+    l2.rel = "preconnect"; l2.href = "https://fonts.gstatic.com"; l2.crossOrigin = "";
+    var l3 = document.createElement("link");
+    l3.setAttribute("data-cvb-fonts", "");
+    l3.rel = "stylesheet";
+    l3.href = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap";
+    document.head.appendChild(l1); document.head.appendChild(l2); document.head.appendChild(l3);
+  }
+
+  /* ---- deep link ---- */
   /* ?section=interview opens Applications filtered to that status; ?section=apps opens Applications. */
+  /* ?section=interview opens Applications filtered to that status;
+     ?section=apps opens Applications. */
   function deepLink() {
     try {
       var q = new URLSearchParams(window.location.search);
       var sec = q.get("section");
       if (!sec) return;
-      if (sec === "apps") { go(1); return; }
+      if (sec === "apps") { go(0); return; }
       if (!STATUSES.some(function (x) { return x.id === sec; })) return;
       state.filter = sec;
-      go(1);
+      go(0);
     } catch (e) {}
   }
 
+
   /* ---------------------------------------------------------------- start */
   load();
-  renderHead(); renderMbar(); renderTabs(); renderBody(); renderReport(); applyTheme(); watchAuth(); deepLink();
+  injectFonts(); renderPvBar(); renderFloat(); renderTabs(); renderBody(); renderReport(); applyTheme(); fitMinis(); watchAuth(); deepLink();
   new MutationObserver(function () { renderBody(true); renderReport(); applyTheme(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.__tracker = { state: function () { return state; }, go: go, render: renderAll, stats: stats,
     clean: clean, sampleState: sampleState, setToday: function (iso) { testToday = iso; renderAll(); } };
